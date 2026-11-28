@@ -3072,13 +3072,13 @@ console.log("\n--- alerts: Nov 26 2026 CGMAP additions ---");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// macro: asOf date is 2026-11-27
+// macro: asOf date is 2026-11-28
 // ─────────────────────────────────────────────────────────────────────────────
 
-console.log("\n--- macro: asOf updated to 2026-11-27 ---");
+console.log("\n--- macro: asOf updated to 2026-11-28 ---");
 {
   const macro = require("../macro.js");
-  assert(macro.MACRO_DATA.asOf === "2026-11-27", "MACRO_DATA.asOf is 2026-11-27");
+  assert(macro.MACRO_DATA.asOf === "2026-11-28", "MACRO_DATA.asOf is 2026-11-28");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3175,6 +3175,24 @@ console.log("\n--- market: new_ath transform ---");
 
   assert(newAthTransform([]).length === 0, "empty array returns empty");
   assert(newAthTransform(null) === null, "null passthrough");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// alerts: CGMAP nov-28 additions present in production alerts.js
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- alerts: nov-28 CGMAP entries ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const alertsJs = fs.readFileSync(path.join(__dirname, "../netlify/functions/alerts.js"), "utf8");
+  assert(alertsJs.includes("ZRX"), "ZRX ticker present in alerts.js CGMAP");
+  assert(alertsJs.includes('"0x"'), "0x CG id present in alerts.js CGMAP");
+  assert(alertsJs.includes("1INCH"), "1INCH ticker present in alerts.js CGMAP");
+  assert(alertsJs.includes('"1inch"'), "1inch CG id present in alerts.js CGMAP");
+  assert(alertsJs.includes("PERP"), "PERP ticker present in alerts.js CGMAP");
+  assert(alertsJs.includes("API3"), "API3 ticker present in alerts.js CGMAP");
+  assert(alertsJs.includes("RSR"), "RSR ticker present in alerts.js CGMAP");
 }
 
 // Summary

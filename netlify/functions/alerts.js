@@ -118,6 +118,10 @@ const CGMAP = {
   // Nov 25 2026 additions — AI agents, DePIN, PoW, gaming, and BSC DeFi
   AIXBT:"aixbt-by-virtuals", VANA:"vana", KAS:"kaspa",
   YGG:"yield-guild-games", CAKE:"pancakeswap-token",
+  // Nov 28 2026 additions — DEX aggregators, oracle infra, and RWA/stablecoin protocols
+  ZRX:"0x", "1INCH":"1inch", PERP:"perpetual-protocol",
+  API3:"api3", RSR:"reserve-rights-token", NMR:"numeraire",
+  DODO:"dodo-bird", RAI:"reflexer-ungovernance-token",
 };
 
 const CG_UA = process.env.COINGECKO_API_KEY
