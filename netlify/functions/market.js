@@ -497,12 +497,13 @@ exports.handler = async function (event) {
         .slice(0, 20);
     };
   } else if (q.kind === "breakout_watch") {
-    // Breakout watch: coins within 2% of their all-time high.
-    // This is the tightest distribution zone — the coin is testing or just
-    // setting a new ATH. Historically, a confirmed close above ATH on volume is
-    // the single strongest continuation signal in crypto. These coins are at a
-    // decision point: either they break out or distribution and rejection begin.
+    // Breakout watch: coins within 2% of their all-time high but not yet above it.
+    // This is the tightest distribution zone — the coin is testing its ATH.
+    // Historically, a confirmed close above ATH on volume is the single strongest
+    // continuation signal in crypto. These coins are at a decision point: either
+    // they break out or distribution and rejection begin.
     // Investors should watch volume and have a profit-taking plan ready.
+    // Note: coins at or above ATH (ath_change_pct >= 0) are shown in new_ath instead.
     upstream = CG_BASE + "/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1&sparkline=false&price_change_percentage=7d,30d";
     key = "mkt:top250_breakout";
     ttl = 15 * 60000;
@@ -512,7 +513,7 @@ exports.handler = async function (event) {
         .filter(function (c) {
           return typeof c.ath_change_percentage === "number" &&
             c.ath_change_percentage >= -2 &&
-            c.ath_change_percentage <= 0 &&
+            c.ath_change_percentage < 0 &&
             c.market_cap > 100e6 &&
             !STABLE_AND_WRAPPED_IDS.has(c.id);
         })
@@ -533,13 +534,14 @@ exports.handler = async function (event) {
         .sort(function (a, b) { return b.ath_change_pct - a.ath_change_pct; });
     };
   } else if (q.kind === "new_ath") {
-    // New ATH scanner: coins trading at or above their all-time high.
-    // A confirmed close above ATH on volume is the single strongest continuation
-    // signal in crypto — but also the highest-risk distribution zone. Investors
-    // in these coins face the binary: extend the breakout or reject back into range.
-    // The volume_ratio field (volume/market_cap) confirms whether the break has real
-    // buying pressure behind it. A high ratio alongside ath_change_pct > 0 is the
-    // strongest combined signal in this app.
+    // New ATH scanner: coins trading at or above their all-time high (ath_change_pct >= 0).
+    // CoinGecko sets ath_change_percentage to 0 when a coin is exactly at its recorded ATH,
+    // and positive values when price exceeds the previously stored ATH record. Including >= 0
+    // ensures coins at exactly their ATH are captured — a confirmed close above ATH on volume
+    // is the single strongest continuation signal in crypto but also the highest-risk
+    // distribution zone. The volume_ratio field confirms whether the break has real buying
+    // pressure behind it. A high ratio alongside ath_change_pct >= 0 is the strongest
+    // combined signal in this app.
     upstream = CG_BASE + "/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1&sparkline=false&price_change_percentage=7d,30d";
     key = "mkt:top250_new_ath";
     ttl = 15 * 60000;
@@ -548,7 +550,7 @@ exports.handler = async function (event) {
       return data
         .filter(function (c) {
           return typeof c.ath_change_percentage === "number" &&
-            c.ath_change_percentage > 0 &&
+            c.ath_change_percentage >= 0 &&
             c.market_cap > 100e6 &&
             !STABLE_AND_WRAPPED_IDS.has(c.id);
         })

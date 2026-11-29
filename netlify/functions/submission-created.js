@@ -24,8 +24,10 @@ exports.handler = async function (event) {
       console.log("[subscribers] skipped contact-form submission from", email);
       return { statusCode: 200, body: "skipped" };
     }
-    // Sanitize optional fields — reject strings with unexpected characters
-    const source = String(form || data.source || "waitlist").slice(0, 80);
+    // Sanitize optional fields — reject strings with unexpected characters.
+    // source from data.source is user-supplied; apply the same SAFE_STRING guard used for tier.
+    const rawSource = String(form || data.source || "waitlist").slice(0, 80);
+    const source = form ? rawSource : (SAFE_STRING.test(rawSource) ? rawSource : "waitlist");
     const rawTier = String(data.tier || "").slice(0, 20);
     const tier = SAFE_STRING.test(rawTier) ? rawTier : null;
 

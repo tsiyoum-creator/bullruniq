@@ -2894,7 +2894,7 @@ function breakoutWatchTransform(data) {
     .filter(function (c) {
       return typeof c.ath_change_percentage === "number" &&
         c.ath_change_percentage >= -2 &&
-        c.ath_change_percentage <= 0 &&
+        c.ath_change_percentage < 0 &&
         c.market_cap > 100e6 &&
         !STABLE_AND_WRAPPED_IDS.has(c.id);
     })
@@ -2927,7 +2927,7 @@ console.log("\n--- market: breakout_watch transform ---");
     makeBreakout("eth",   -0.5,  300e9),     // in range, closer to ATH → higher sort
     makeBreakout("sol",   -2.0,  50e9),      // exactly -2% → included (boundary)
     makeBreakout("avax",  -2.1,  10e9),      // just outside (-2.1) → excluded
-    makeBreakout("link",  0,     5e9),       // exactly 0 (AT ATH) → included, small cap
+    makeBreakout("link",  0,     5e9),       // exactly 0 (AT ATH) → excluded (goes to new_ath)
     makeBreakout("tether", -1,   100e9),     // stablecoin → excluded
     makeBreakout("small", -1.5,  50e6),      // below $100M mcap → excluded
   ];
@@ -2938,12 +2938,12 @@ console.log("\n--- market: breakout_watch transform ---");
   assert(!result.find(function (c) { return c.id === "avax"; }), "-2.1% excluded (outside -2 boundary)");
   assert(!result.find(function (c) { return c.id === "tether"; }), "stablecoin excluded");
   assert(!result.find(function (c) { return c.id === "small"; }), "small cap excluded");
-  // btc, eth, sol, link pass (sol -2.0 is exactly boundary — included; link at 0 is included)
-  assert(result.length === 4, "4 coins pass all filters");
-  // Sorted by ath_change_pct descending (closest to ATH first): eth -0.5, link 0, btc -1.5, sol -2.0
-  // link is 0 (at ATH) → highest ath_change_pct value
-  assert(result[0].id === "link", "coin AT ATH (0%) sorts first");
-  assert(result[1].id === "eth", "eth (-0.5%) sorts second");
+  assert(!result.find(function (c) { return c.id === "link"; }), "coin AT ATH (0%) excluded — belongs in new_ath");
+  // btc, eth, sol pass (sol -2.0 is exactly boundary — included; link at 0 goes to new_ath)
+  assert(result.length === 3, "3 coins pass all filters (link moved to new_ath)");
+  // Sorted by ath_change_pct descending: eth -0.5, btc -1.5, sol -2.0
+  assert(result[0].id === "eth", "eth (-0.5%) sorts first");
+  assert(result[1].id === "btc", "btc (-1.5%) sorts second");
   // All have volume_24h field
   assert(result.every(function (c) { return typeof c.volume_24h === "number"; }), "all results have volume_24h");
 
@@ -3124,7 +3124,7 @@ function newAthTransform(data) {
   return data
     .filter(function (c) {
       return typeof c.ath_change_percentage === "number" &&
-        c.ath_change_percentage > 0 &&
+        c.ath_change_percentage >= 0 &&
         c.market_cap > 100e6 &&
         !STABLE_IDS.has(c.id);
     })
@@ -3156,22 +3156,26 @@ console.log("\n--- market: new_ath transform ---");
     { id: "solana", symbol: "sol", name: "Solana", current_price: 300, ath: 290, ath_change_percentage: 3.4, market_cap: 150e9, total_volume: 8e9, price_change_percentage_7d_in_currency: 8.0, price_change_percentage_30d_in_currency: 25.0 },
     { id: "tiny-coin", symbol: "tiny", name: "Tiny", current_price: 0.01, ath: 0.009, ath_change_percentage: 11.1, market_cap: 5e6, total_volume: 1e6, price_change_percentage_7d_in_currency: 50.0, price_change_percentage_30d_in_currency: 100.0 },
     { id: "tether", symbol: "usdt", name: "Tether", current_price: 1.001, ath: 1.0, ath_change_percentage: 0.1, market_cap: 120e9, total_volume: 60e9, price_change_percentage_7d_in_currency: 0.0, price_change_percentage_30d_in_currency: 0.0 },
+    { id: "at-ath-coin", symbol: "aac", name: "AtATH", current_price: 50, ath: 50, ath_change_percentage: 0, market_cap: 200e9, total_volume: 5e9, price_change_percentage_7d_in_currency: 2.0, price_change_percentage_30d_in_currency: 8.0 },
   ];
 
   const result = newAthTransform(coins);
 
   assert(Array.isArray(result), "new_ath transform returns an array");
-  assert(result.length === 2, "only coins above ATH with mcap>100M and not stablecoin qualify (btc + sol)");
-  assert(result[0].symbol === "SOL", "solana ranked first (higher ath_change_pct: 3.4 > 1.1)");
-  assert(result[1].symbol === "BTC", "bitcoin ranked second (lower ath_change_pct)");
+  // btc (1.1%), sol (3.4%), and at-ath-coin (0%) all qualify; ethereum (<0) and tiny (mcap<100M) and tether (stablecoin) excluded
+  assert(result.length === 3, "coins at or above ATH with mcap>100M and not stablecoin qualify (btc + sol + at-ath-coin)");
+  assert(result[0].symbol === "SOL", "solana ranked first (highest ath_change_pct: 3.4)");
+  assert(result[1].symbol === "BTC", "bitcoin ranked second (1.1%)");
+  assert(result[2].symbol === "AAC", "at-ath-coin included (ath_change_pct = 0 — exactly at ATH)");
   assert(!result.find(function (x) { return x.symbol === "ETH"; }), "ethereum excluded (below ATH)");
   assert(!result.find(function (x) { return x.symbol === "TINY"; }), "tiny-coin excluded (market_cap < 100M)");
   assert(!result.find(function (x) { return x.symbol === "USDT"; }), "tether excluded (stablecoin)");
   assert(typeof result[1].volume_ratio === "number", "volume_ratio is a number");
   const expectedRatio = parseFloat((50e9 / 1.7e12).toFixed(4));
   assert(Math.abs(result[1].volume_ratio - expectedRatio) < 0.0001, "volume_ratio = volume_24h / market_cap (btc)");
-  assert(typeof result[0].ath_change_pct === "number" && result[0].ath_change_pct > 0, "ath_change_pct is positive for new ATH coins");
+  assert(typeof result[0].ath_change_pct === "number" && result[0].ath_change_pct >= 0, "ath_change_pct is >= 0 for new ATH coins");
   assert(result[0].ath_change_pct === 3.4 && result[1].ath_change_pct === 1.1, "sorted by ath_change_pct descending (3.4 > 1.1)");
+  assert(result[2].ath_change_pct === 0, "coin exactly at ATH has ath_change_pct = 0");
 
   assert(newAthTransform([]).length === 0, "empty array returns empty");
   assert(newAthTransform(null) === null, "null passthrough");
