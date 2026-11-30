@@ -3075,10 +3075,10 @@ console.log("\n--- alerts: Nov 26 2026 CGMAP additions ---");
 // macro: asOf date is 2026-11-28
 // ─────────────────────────────────────────────────────────────────────────────
 
-console.log("\n--- macro: asOf updated to 2026-11-28 ---");
+console.log("\n--- macro: asOf updated to 2026-11-30 ---");
 {
   const macro = require("../macro.js");
-  assert(macro.MACRO_DATA.asOf === "2026-11-28", "MACRO_DATA.asOf is 2026-11-28");
+  assert(macro.MACRO_DATA.asOf === "2026-11-30", "MACRO_DATA.asOf is 2026-11-30");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3197,6 +3197,91 @@ console.log("\n--- alerts: nov-28 CGMAP entries ---");
   assert(alertsJs.includes("PERP"), "PERP ticker present in alerts.js CGMAP");
   assert(alertsJs.includes("API3"), "API3 ticker present in alerts.js CGMAP");
   assert(alertsJs.includes("RSR"), "RSR ticker present in alerts.js CGMAP");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// alerts: Nov 30 2026 CGMAP additions
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- alerts: Nov 30 2026 CGMAP additions ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const alertsJs = fs.readFileSync(path.join(__dirname, "../netlify/functions/alerts.js"), "utf8");
+  const nov30Tokens = [
+    ["AURORA", "aurora-near"],
+    ["EVMOS", "evmos"],
+    ["TRB", "tellor-tributes"],
+    ["UMA", "uma"],
+    ["BADGER", "badger-dao"],
+    ["SYN", "synapse-2"],
+    ["HOP", "hop-protocol"],
+    ["CLV", "clover-finance"],
+  ];
+  for (const [ticker, cgId] of nov30Tokens) {
+    assert(alertsJs.includes(ticker + ":\"" + cgId + "\"") || alertsJs.includes(ticker + ":" + "\"" + cgId + "\""), ticker + " (" + cgId + ") present in CGMAP");
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// macro: asOf updated to 2026-11-30 and summary includes Dec 9 FOMC
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- macro: Nov 30 asOf and Dec 9 FOMC reference ---");
+{
+  const macro = require("../macro.js");
+  assert(macro.MACRO_DATA.asOf === "2026-11-30", "MACRO_DATA.asOf updated to 2026-11-30");
+  const summary = macro.MACRO_DATA.current.summary;
+  assert(typeof summary === "string" && summary.length > 50, "summary is a non-empty string");
+  assert(summary.includes("Dec 9") || summary.includes("2026-12-09"), "summary references Dec 9 FOMC as next binary");
+  assert(macro.MACRO_DATA.current.regime === "longend", "regime still longend");
+  assert(macro.MACRO_DATA.current.confidence >= 80, "confidence >= 80 after event risks resolved");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// alerts: CGMAP has no duplicate keys (re-verified after Nov 30 additions)
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- alerts: CGMAP no duplicate keys after Nov 30 additions ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/alerts.js"), "utf8");
+  const lines = src.split("\n");
+  const startIdx = lines.findIndex(function (l) { return l.includes("const CGMAP = {"); });
+  const endIdx = lines.findIndex(function (l, i) { return i > startIdx && l.trim() === "};"; });
+  const seen = {}, dups = [];
+  for (let i = startIdx; i <= endIdx; i++) {
+    const m = lines[i].match(/"?([A-Z0-9]+)"?\s*:/);
+    if (m && !lines[i].includes("//") && !lines[i].includes("const ")) {
+      const k = m[1];
+      if (seen[k]) dups.push(k);
+      seen[k] = true;
+    }
+  }
+  assert(dups.length === 0, "No duplicate CGMAP keys after Nov 30 additions (found: " + dups.join(", ") + ")");
+  // Count total entries via all colon-delimited key patterns on each line
+  const totalEntries = lines.slice(startIdx, endIdx + 1).reduce(function (n, l) {
+    if (l.includes("//") || l.includes("const ")) return n;
+    return n + (l.match(/"?[A-Z0-9]+"?\s*:/g) || []).length;
+  }, 0);
+  assert(totalEntries > 200, "CGMAP has more than 200 entries — substantial coverage (found: " + totalEntries + ")");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// generate: system prompt includes regime-aware and portfolio health guidance
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- generate: enhanced system prompt guidance ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/generate.js"), "utf8");
+  assert(src.includes("stop-loss placement"), "system prompt includes stop-loss placement guidance");
+  assert(src.includes("regime-aware allocation"), "system prompt includes regime-aware allocation section");
+  assert(src.includes("portfolio health"), "system prompt includes portfolio health checks section");
+  assert(src.includes("breakout watch"), "system prompt references breakout watch signals for discovery");
+  assert(src.includes("long-end disorder"), "system prompt references current regime in allocation guidance");
 }
 
 // Summary
