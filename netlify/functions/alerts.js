@@ -122,6 +122,13 @@ const CGMAP = {
   ZRX:"0x", "1INCH":"1inch", PERP:"perpetual-protocol",
   API3:"api3", RSR:"reserve-rights-token", NMR:"numeraire",
   DODO:"dodo-bird", RAI:"reflexer-ungovernance-token",
+  // Nov 30 2026 additions — cross-chain bridges, derivatives infra, and PoW-era DeFi
+  AURORA:"aurora-near", EVMOS:"evmos",
+  TRB:"tellor-tributes", UMA:"uma",
+  BADGER:"badger-dao", BOND:"barnbridge",
+  SYN:"synapse-2", HOP:"hop-protocol",
+  BTRFLY:"butterflydao", INDEX:"index-cooperative",
+  CLV:"clover-finance",
 };
 
 const CG_UA = process.env.COINGECKO_API_KEY
