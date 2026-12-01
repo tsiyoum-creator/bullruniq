@@ -24,10 +24,10 @@ const STABLE_AND_WRAPPED_IDS = new Set([
 const SECTOR_IDS_LIST = [
   "bitcoin", "ethereum", "solana", "avalanche-2", "near", "aptos", "sui",
   "arbitrum", "optimism", "zksync", "starknet",
-  "uniswap", "aave", "curve-dao-token", "maker", "pendle", "hyperliquid",
+  "uniswap", "aave", "curve-dao-token", "maker", "pendle", "hyperliquid", "gmx", "dydx",
   "bittensor", "render-token", "fetch-ai",
   "dogecoin", "shiba-inu", "dogwifcoin", "pepe",
-  "chainlink", "the-graph", "pyth-network",
+  "chainlink", "the-graph", "pyth-network", "celestia",
   "ondo-finance", "usual", "agora-dollar",
   "eigenlayer",
 ];
@@ -36,10 +36,10 @@ const SECTOR_MAP = {
   "bitcoin": "layer1", "ethereum": "layer1", "solana": "layer1", "avalanche-2": "layer1",
   "near": "layer1", "aptos": "layer1", "sui": "layer1",
   "arbitrum": "layer2", "optimism": "layer2", "zksync": "layer2", "starknet": "layer2",
-  "uniswap": "defi", "aave": "defi", "curve-dao-token": "defi", "maker": "defi", "pendle": "defi", "hyperliquid": "defi",
+  "uniswap": "defi", "aave": "defi", "curve-dao-token": "defi", "maker": "defi", "pendle": "defi", "hyperliquid": "defi", "gmx": "defi", "dydx": "defi",
   "bittensor": "ai", "render-token": "ai", "fetch-ai": "ai",
   "dogecoin": "meme", "shiba-inu": "meme", "dogwifcoin": "meme", "pepe": "meme",
-  "chainlink": "infra", "the-graph": "infra", "pyth-network": "infra",
+  "chainlink": "infra", "the-graph": "infra", "pyth-network": "infra", "celestia": "infra",
   "ondo-finance": "rwa", "usual": "rwa", "agora-dollar": "rwa",
   "eigenlayer": "restaking",
 };

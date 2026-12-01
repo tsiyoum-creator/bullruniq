@@ -129,6 +129,12 @@ const CGMAP = {
   SYN:"synapse-2", HOP:"hop-protocol",
   BTRFLY:"butterflydao", INDEX:"index-cooperative",
   CLV:"clover-finance",
+  // Dec 1 2026 additions — PoW legacy, L1 ecosystem, and perps DEX infrastructure
+  BCH:"bitcoin-cash", ETC:"ethereum-classic", XMR:"monero", ZEC:"zcash",
+  DASH:"dash", XTZ:"tezos", EOS:"eos", THETA:"theta-token",
+  ONE:"harmony", IOTA:"iota", ANKR:"ankr", FLR:"flare-networks",
+  MINA:"mina-protocol", FLOW:"flow", ROSE:"oasis-network", KAVA:"kava",
+  GMX:"gmx", DYDX:"dydx", STX:"blockstack",
 };
 
 const CG_UA = process.env.COINGECKO_API_KEY
