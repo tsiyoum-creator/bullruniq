@@ -3078,7 +3078,7 @@ console.log("\n--- alerts: Nov 26 2026 CGMAP additions ---");
 console.log("\n--- macro: asOf updated to 2026-11-30 ---");
 {
   const macro = require("../macro.js");
-  assert(macro.MACRO_DATA.asOf === "2026-11-30", "MACRO_DATA.asOf is 2026-11-30");
+  assert(macro.MACRO_DATA.asOf >= "2026-11-30", "MACRO_DATA.asOf is 2026-11-30 or later");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3230,7 +3230,7 @@ console.log("\n--- alerts: Nov 30 2026 CGMAP additions ---");
 console.log("\n--- macro: Nov 30 asOf and Dec 9 FOMC reference ---");
 {
   const macro = require("../macro.js");
-  assert(macro.MACRO_DATA.asOf === "2026-11-30", "MACRO_DATA.asOf updated to 2026-11-30");
+  assert(macro.MACRO_DATA.asOf >= "2026-11-30", "MACRO_DATA.asOf is 2026-11-30 or later");
   const summary = macro.MACRO_DATA.current.summary;
   assert(typeof summary === "string" && summary.length > 50, "summary is a non-empty string");
   assert(summary.includes("Dec 9") || summary.includes("2026-12-09"), "summary references Dec 9 FOMC as next binary");
@@ -3282,6 +3282,136 @@ console.log("\n--- generate: enhanced system prompt guidance ---");
   assert(src.includes("portfolio health"), "system prompt includes portfolio health checks section");
   assert(src.includes("breakout watch"), "system prompt references breakout watch signals for discovery");
   assert(src.includes("long-end disorder"), "system prompt references current regime in allocation guidance");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// macro: asOf updated to 2026-12-01 and Dec 9 FOMC context in summary
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- macro: Dec 1 asOf and FOMC countdown ---");
+{
+  const macro = require("../macro.js");
+  assert(macro.MACRO_DATA.asOf === "2026-12-01", "MACRO_DATA.asOf updated to 2026-12-01");
+  const summary = macro.MACRO_DATA.current.summary;
+  assert(typeof summary === "string" && summary.length > 50, "summary is a non-empty string");
+  assert(summary.includes("8 days") || summary.includes("eight days"), "summary references 8 days until FOMC");
+  assert(summary.includes("Dec 9") || summary.includes("2026-12-09"), "summary references Dec 9 FOMC dot plot");
+  assert(macro.MACRO_DATA.current.regime === "longend", "regime still longend");
+  assert(macro.MACRO_DATA.current.confidence >= 80, "confidence >= 80");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// macro: Dec 1 2026 MACRO_TAGS additions
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- macro: Dec 1 MACRO_TAGS additions ---");
+{
+  const macro = require("../macro.js");
+  const tags = macro.MACRO_DATA;
+  // We verify via the exports rather than raw tag object (not exported), so
+  // we do a source-level check instead.
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../macro.js"), "utf8");
+  const dec1Tickers = ["BCH", "ETC", "XMR", "ZEC", "DASH", "XTZ", "EOS", "THETA",
+    "ONE", "IOTA", "ANKR", "FLR", "MINA", "FLOW", "ROSE", "KAVA", "LRC", "GMX", "DYDX", "STX"];
+  for (const ticker of dec1Tickers) {
+    assert(src.includes(ticker + ":"), ticker + " present in MACRO_TAGS (macro.js)");
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// alerts: Dec 1 2026 CGMAP additions
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- alerts: Dec 1 2026 CGMAP additions ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const alertsJs = fs.readFileSync(path.join(__dirname, "../netlify/functions/alerts.js"), "utf8");
+  const dec1Tokens = [
+    ["BCH", "bitcoin-cash"],
+    ["ETC", "ethereum-classic"],
+    ["XMR", "monero"],
+    ["ZEC", "zcash"],
+    ["DASH", "dash"],
+    ["XTZ", "tezos"],
+    ["EOS", "eos"],
+    ["THETA", "theta-token"],
+    ["ONE", "harmony"],
+    ["IOTA", "iota"],
+    ["ANKR", "ankr"],
+    ["FLR", "flare-networks"],
+    ["MINA", "mina-protocol"],
+    ["FLOW", "flow"],
+    ["ROSE", "oasis-network"],
+    ["KAVA", "kava"],
+    ["LRC", "loopring"],
+    ["GMX", "gmx"],
+    ["DYDX", "dydx"],
+    ["STX", "blockstack"],
+  ];
+  for (const [ticker, cgId] of dec1Tokens) {
+    assert(alertsJs.includes(ticker + ":\"" + cgId + "\"") || alertsJs.includes(ticker + ":" + "\"" + cgId + "\""), ticker + " (" + cgId + ") present in CGMAP");
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// alerts: CGMAP no duplicate keys after Dec 1 additions
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- alerts: CGMAP no duplicate keys after Dec 1 additions ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/alerts.js"), "utf8");
+  const lines = src.split("\n");
+  const startIdx = lines.findIndex(function (l) { return l.includes("const CGMAP = {"); });
+  const endIdx = lines.findIndex(function (l, i) { return i > startIdx && l.trim() === "};"; });
+  const seen = {}, dups = [];
+  for (let i = startIdx; i <= endIdx; i++) {
+    const m = lines[i].match(/"?([A-Z0-9]+)"?\s*:/);
+    if (m && !lines[i].includes("//") && !lines[i].includes("const ")) {
+      const k = m[1];
+      if (seen[k]) dups.push(k);
+      seen[k] = true;
+    }
+  }
+  assert(dups.length === 0, "No duplicate CGMAP keys after Dec 1 additions (found: " + dups.join(", ") + ")");
+  const totalEntries = lines.slice(startIdx, endIdx + 1).reduce(function (n, l) {
+    if (l.includes("//") || l.includes("const ")) return n;
+    return n + (l.match(/"?[A-Z0-9]+"?\s*:/g) || []).length;
+  }, 0);
+  assert(totalEntries > 270, "CGMAP has more than 270 entries after Dec 1 additions (found: " + totalEntries + ")");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// market: sector taxonomy includes GMX, DYDX (DeFi) and Celestia (infra)
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- market: Dec 1 sector taxonomy additions ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/market.js"), "utf8");
+  assert(src.includes('"gmx"') && src.includes('"gmx": "defi"'), "GMX in SECTOR_IDS_LIST and mapped to defi");
+  assert(src.includes('"dydx"') && src.includes('"dydx": "defi"'), "DYDX in SECTOR_IDS_LIST and mapped to defi");
+  assert(src.includes('"celestia"') && src.includes('"celestia": "infra"'), "Celestia in SECTOR_IDS_LIST and mapped to infra");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// generate: Dec 9 FOMC event risk guidance in system prompt
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- generate: Dec 9 FOMC event risk guidance ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/generate.js"), "utf8");
+  assert(src.includes("Dec 9"), "system prompt references Dec 9 FOMC dot plot");
+  assert(src.includes("Near-term event risk"), "system prompt has near-term event risk section");
+  assert(src.includes("4.5%"), "system prompt states 4.5% terminal rate threshold");
+  assert(src.includes("leverage") || src.includes("levered"), "system prompt warns about leverage before the print");
 }
 
 // Summary
