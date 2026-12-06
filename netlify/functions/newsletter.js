@@ -52,9 +52,15 @@ exports.handler = async function (event) {
   } catch (e) {}
 
   const NL_UA = { "User-Agent": "BullrunIQ/1.0 (+https://bullruniq.com)" };
+  const NL_TIMEOUT_MS = 6000;
+  function nlFetch(url) {
+    const ctrl = new AbortController();
+    const tid = setTimeout(function () { ctrl.abort(); }, NL_TIMEOUT_MS);
+    return fetch(url, { headers: NL_UA, signal: ctrl.signal }).finally(function () { clearTimeout(tid); });
+  }
   let btc = "n/a", fg = "n/a";
   try {
-    const r = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true", { headers: NL_UA });
+    const r = await nlFetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true");
     if (r.ok) {
       const d = await r.json();
       if (d.bitcoin && typeof d.bitcoin.usd_24h_change === "number") {
@@ -65,7 +71,7 @@ exports.handler = async function (event) {
     }
   } catch (e) {}
   try {
-    const r = await fetch("https://api.alternative.me/fng/?limit=1", { headers: NL_UA });
+    const r = await nlFetch("https://api.alternative.me/fng/?limit=1");
     if (r.ok) {
       const d = await r.json();
       if (d.data && d.data[0]) fg = d.data[0].value + " (" + d.data[0].value_classification + ")";

@@ -50,10 +50,18 @@ const SECTOR_LABELS = {
   rwa: "Real World Assets", restaking: "Restaking",
 };
 
+const UPSTREAM_TIMEOUT_MS = 7000;
+
 async function fetchJson(url, headers) {
-  const r = await fetch(url, { headers: headers || UA });
-  if (!r.ok) throw new Error("upstream " + r.status);
-  return r.json();
+  const ctrl = new AbortController();
+  const tid = setTimeout(function () { ctrl.abort(); }, UPSTREAM_TIMEOUT_MS);
+  try {
+    const r = await fetch(url, { headers: headers || UA, signal: ctrl.signal });
+    if (!r.ok) throw new Error("upstream " + r.status);
+    return r.json();
+  } finally {
+    clearTimeout(tid);
+  }
 }
 
 exports.handler = async function (event) {

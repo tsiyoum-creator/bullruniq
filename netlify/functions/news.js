@@ -26,12 +26,16 @@ function parseRss(xml, source) {
   }
   return items;
 }
+const FEED_TIMEOUT_MS = 5000;
+
 async function fetchFeed(url, source) {
+  const ctrl = new AbortController();
+  const tid = setTimeout(function () { ctrl.abort(); }, FEED_TIMEOUT_MS);
   try {
-    const r = await fetch(url, { headers: { "User-Agent": "BullrunIQ/1.0 (+https://bullruniq.com)" } });
+    const r = await fetch(url, { headers: { "User-Agent": "BullrunIQ/1.0 (+https://bullruniq.com)" }, signal: ctrl.signal });
     if (!r.ok) return [];
     return parseRss(await r.text(), source);
-  } catch (e) { return []; }
+  } catch (e) { return []; } finally { clearTimeout(tid); }
 }
 
 // Score a headline against a set of ticker strings. Returns the count of matches (0 = no match).

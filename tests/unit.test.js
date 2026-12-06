@@ -1236,7 +1236,7 @@ console.log("\n--- macro: past catalysts pruned ---");
   const qrs = macro.MACRO_DATA.catalysts.find(function (c) {
     return c.d === "2026-11-02";
   });
-  assert(qrs !== undefined, "Quarterly Refunding Statement Nov-2 catalyst present");
+  assert(qrs === undefined, "Quarterly Refunding Statement Nov-2 catalyst pruned (>31 days past)");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1612,33 +1612,20 @@ console.log("\n--- generate.js: validateMessages edge cases ---");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// macro.js: resolved catalysts (QRS Nov 2, buyback Nov 4) and upcoming (Dec 9 FOMC)
+// macro.js: resolved catalysts pruned (QRS Nov 2, buyback Nov 4) and upcoming (Dec 9 FOMC)
 // ─────────────────────────────────────────────────────────────────────────────
 
 console.log("\n--- macro.js: upcoming catalysts ---");
 {
   const { MACRO_DATA } = require("../macro.js");
 
+  // QRS (Nov 2) and Buyback (Nov 4) are now >31 and >29 days past respectively —
+  // they should have been pruned from the catalyst list on the Dec 6 refresh.
   const qrs = MACRO_DATA.catalysts.find(function (c) { return c.n === "Quarterly refunding statement"; });
-  assert(qrs !== undefined, "Quarterly refunding statement catalyst exists");
-  if (qrs) {
-    assert(qrs.d === "2026-11-02", "QRS catalyst date is 2026-11-02");
-    const daysUntil = Math.round((new Date(qrs.d).getTime() - Date.now()) / 86400000);
-    // QRS resolved Nov 2; allow up to 31 days past — resolved catalysts stay in the
-    // data as historical context until the next scheduled refresh cycle removes them.
-    // 31d bound (not 30) covers the Dec 2 midday run where elapsed is 30.5d → rounds to 31.
-    assert(daysUntil >= -31 && daysUntil <= 3, "QRS is within -31d to +3d of today");
-    assert(typeof qrs.tests === "string" && qrs.tests.length > 0, "QRS catalyst has a tests description");
-  }
+  assert(qrs === undefined, "Quarterly refunding statement catalyst pruned (resolved >31 days ago)");
 
   const buyback = MACRO_DATA.catalysts.find(function (c) { return c.n === "Buyback authority renewal"; });
-  assert(buyback !== undefined, "Buyback authority renewal catalyst exists");
-  if (buyback) {
-    assert(buyback.d === "2026-11-04", "Buyback catalyst date is 2026-11-04");
-    const daysUntilBuyback = Math.round((new Date(buyback.d).getTime() - Date.now()) / 86400000);
-    // Resolved Nov 4; allow 29 days past (28d elapsed as of Dec 2).
-    assert(daysUntilBuyback >= -29 && daysUntilBuyback <= 5, "Buyback renewal is within -29d to +5d of today");
-  }
+  assert(buyback === undefined, "Buyback authority renewal catalyst pruned (resolved >32 days ago)");
 
   const decFomc = MACRO_DATA.catalysts.find(function (c) { return c.d === "2026-12-09"; });
   assert(decFomc !== undefined, "December FOMC + dot plot catalyst exists");
@@ -3286,16 +3273,16 @@ console.log("\n--- generate: enhanced system prompt guidance ---");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// macro: asOf updated to 2026-12-01 and Dec 9 FOMC context in summary
+// macro: asOf updated to 2026-12-06 and Dec 9 FOMC context in summary
 // ─────────────────────────────────────────────────────────────────────────────
 
-console.log("\n--- macro: Dec 2 asOf and FOMC countdown ---");
+console.log("\n--- macro: Dec 6 asOf and FOMC countdown ---");
 {
   const macro = require("../macro.js");
-  assert(macro.MACRO_DATA.asOf === "2026-12-02", "MACRO_DATA.asOf updated to 2026-12-02");
+  assert(macro.MACRO_DATA.asOf === "2026-12-06", "MACRO_DATA.asOf updated to 2026-12-06");
   const summary = macro.MACRO_DATA.current.summary;
   assert(typeof summary === "string" && summary.length > 50, "summary is a non-empty string");
-  assert(summary.includes("7 days") || summary.includes("seven days"), "summary references 7 days until FOMC");
+  assert(summary.includes("3 days") || summary.includes("three days") || summary.includes("imminent"), "summary references imminent FOMC (3 days away)");
   assert(summary.includes("Dec 9") || summary.includes("2026-12-09"), "summary references Dec 9 FOMC dot plot");
   assert(macro.MACRO_DATA.current.regime === "longend", "regime still longend");
   assert(macro.MACRO_DATA.current.confidence >= 80, "confidence >= 80");
@@ -3449,6 +3436,100 @@ console.log("\n--- alerts: Dec 2 2026 CGMAP additions ---");
   const dups = keys.filter(function(k, i) { return keys.indexOf(k) !== i; });
   assert(dups.length === 0, "No duplicate CGMAP keys after Dec 2 additions (dupes: " + dups.join(", ") + ")");
   assert(unique.size >= 275, "CGMAP has at least 275 entries after Dec 2 additions (found: " + unique.size + ")");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// market.js: fetch timeout guard present
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- market: fetch timeout guard ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/market.js"), "utf8");
+  assert(src.includes("AbortController"), "market.js uses AbortController for fetch timeout");
+  assert(src.includes("UPSTREAM_TIMEOUT_MS"), "market.js defines UPSTREAM_TIMEOUT_MS constant");
+  assert(src.includes("clearTimeout"), "market.js clears the timeout after each fetch");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// news.js: fetch timeout guard present
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- news: fetch timeout guard ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/news.js"), "utf8");
+  assert(src.includes("AbortController"), "news.js uses AbortController for feed fetch timeout");
+  assert(src.includes("FEED_TIMEOUT_MS"), "news.js defines FEED_TIMEOUT_MS constant");
+  assert(src.includes("clearTimeout"), "news.js clears the timeout after each feed fetch");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// alerts.js: CoinGecko fetch timeout guard present
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- alerts: CoinGecko fetch timeout guard ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/alerts.js"), "utf8");
+  assert(src.includes("AbortController"), "alerts.js uses AbortController for CoinGecko fetch timeout");
+  assert(src.includes("CG_FETCH_TIMEOUT_MS"), "alerts.js defines CG_FETCH_TIMEOUT_MS constant");
+  assert(src.includes("cgFetch"), "alerts.js uses cgFetch() helper for all CoinGecko calls");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// newsletter.js: external fetch timeout guard present
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- newsletter: external fetch timeout guard ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/newsletter.js"), "utf8");
+  assert(src.includes("AbortController"), "newsletter.js uses AbortController for external fetch timeout");
+  assert(src.includes("NL_TIMEOUT_MS"), "newsletter.js defines NL_TIMEOUT_MS constant");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// macro: Dec 9 FOMC 3-day proximity — imminent event present
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- macro: Dec 9 FOMC 3-day countdown ---");
+{
+  const { MACRO_DATA } = require("../macro.js");
+  const fomc = MACRO_DATA.catalysts.find(function (c) { return c.d === "2026-12-09"; });
+  assert(fomc !== undefined, "Dec 9 FOMC catalyst still present");
+  if (fomc) {
+    const daysUntil = Math.round((new Date(fomc.d).getTime() - Date.now()) / 86400000);
+    assert(daysUntil >= 0 && daysUntil <= 10, "Dec 9 FOMC is 0-10 days away (imminent)");
+    assert(fomc.tests.length > 0, "Dec 9 FOMC catalyst has substantive tests description");
+  }
+  // asOf should reflect Dec 6 update
+  assert(MACRO_DATA.asOf === "2026-12-06", "asOf is Dec 6 2026");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// alerts: cgFetch helper is exported / testable structure check
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- alerts: cgFetch timeout structure ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/alerts.js"), "utf8");
+  // cgFetch should use the cgFetch helper for both price and ATH calls
+  const cgFetchCount = (src.match(/cgFetch\(/g) || []).length;
+  assert(cgFetchCount >= 2, "cgFetch() used at least twice — price and ATH calls both wrapped (" + cgFetchCount + ")");
+  // The timeout constant should be a reasonable value (between 3s and 30s)
+  const timeoutMatch = src.match(/CG_FETCH_TIMEOUT_MS\s*=\s*(\d+)/);
+  assert(timeoutMatch !== null, "CG_FETCH_TIMEOUT_MS is defined with a numeric value");
+  if (timeoutMatch) {
+    const ms = parseInt(timeoutMatch[1], 10);
+    assert(ms >= 3000 && ms <= 30000, "CG_FETCH_TIMEOUT_MS is between 3s and 30s (got " + ms + "ms)");
+  }
 }
 
 // Summary

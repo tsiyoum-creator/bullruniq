@@ -150,6 +150,17 @@ const CG_UA = process.env.COINGECKO_API_KEY
 const CG_SIMPLE_BASE = process.env.COINGECKO_API_KEY
   ? "https://pro-api.coingecko.com/api/v3"
   : "https://api.coingecko.com/api/v3";
+const CG_FETCH_TIMEOUT_MS = 7000;
+
+async function cgFetch(url) {
+  const ctrl = new AbortController();
+  const tid = setTimeout(function () { ctrl.abort(); }, CG_FETCH_TIMEOUT_MS);
+  try {
+    return await fetch(url, { headers: CG_UA, signal: ctrl.signal });
+  } finally {
+    clearTimeout(tid);
+  }
+}
 
 // Returns a CoinGecko-safe ID for a ticker, or null if the ticker cannot be safely resolved.
 // Prevents URL injection when tickers are interpolated into CoinGecko API calls.
@@ -412,10 +423,7 @@ exports.handler = async function (event) {
   try {
     for (let i = 0; i < idList.length; i += CG_BATCH) {
       const chunk = idList.slice(i, i + CG_BATCH);
-      const r = await fetch(
-        CG_SIMPLE_BASE + "/simple/price?ids=" + chunk.join(",") + "&vs_currencies=usd",
-        { headers: CG_UA }
-      );
+      const r = await cgFetch(CG_SIMPLE_BASE + "/simple/price?ids=" + chunk.join(",") + "&vs_currencies=usd");
       if (!r.ok) { console.log("[alerts] CoinGecko error:", r.status); continue; }
       Object.assign(prices, await r.json());
     }
@@ -427,10 +435,7 @@ exports.handler = async function (event) {
   try {
     for (let i = 0; i < idList.length; i += CG_BATCH) {
       const chunk = idList.slice(i, i + CG_BATCH);
-      const r = await fetch(
-        CG_SIMPLE_BASE + "/coins/markets?vs_currency=usd&ids=" + chunk.join(",") + "&sparkline=false",
-        { headers: CG_UA }
-      );
+      const r = await cgFetch(CG_SIMPLE_BASE + "/coins/markets?vs_currency=usd&ids=" + chunk.join(",") + "&sparkline=false");
       if (!r.ok) { console.log("[alerts] CoinGecko ATH fetch error:", r.status); continue; }
       const coins = await r.json();
       if (Array.isArray(coins)) {
