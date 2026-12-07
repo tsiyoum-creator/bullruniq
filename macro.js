@@ -17,13 +17,13 @@
    Every figure carries asOf + src. null means NO DATA — never guess.
    ================================================================ */
 var MACRO_DATA = {
-  asOf: "2026-12-02",
+  asOf: "2026-12-07",
 
   current: {
     regime: "longend",
-    confidence: 82,
-    summary: "Regime unchanged with 7 days until the Dec 9 FOMC dot plot — now the dominant near-term binary. No new data has moved the regime since Dec 1. The 30-year holds at 5.38% and the 10-year above 5.00%. FOMC held at 3.75–4.00% on Oct 28 with no pivot language. Q3 GDP at +2.2% removes the deflation tail. DXY 100.3 above 100 for six consecutive weeks. IIJA authority expired 2026-09-30. Bitcoin range-bound near $82k. The Dec 9 dot plot is the only near-term event that can change the regime read: a 2027 terminal rate path above 4.5% forecloses the liquidity case; a surprise dovish shift opens it. Until that print, holding the regime at longend with 82% confidence is the right read.",
-    forBook: "Seven days to the FOMC dot plot — the regime clock is ticking. Nothing material changed overnight. The Nov event-risk slate cleared cleanly, Treasury confirmed structural long-end management, and the buyback program expanded. The buyers' strike persists; Treasury is accommodating it, not resolving it. Confidence holds at 82. The same drivers are in force: 30-year above 5.25%, real yields elevated, DXY above 100, no pivot language. Dec 9 is the event that matters. A 2027 terminal rate dot above 4.5% ends the liquidity thesis; a surprise dovish shift opens it. Until that print arrives, the regime punishes levered risk and high-multiple equity. Bitcoin at $82k is range-bound and vulnerable if the dot plot removes any near-term cut expectations. Reduce or avoid adding leverage into the print."
+    confidence: 83,
+    summary: "Regime at longend with 83% confidence — FOMC dot plot is now 2 days away (Dec 9) and is the singular near-term binary. No data since Dec 2 has moved the regime. The 30-year holds at 5.38%, the 10-year above 5.00%. Fed funds at 3.75–4.00% from the Oct 28 decision with no pivot language. Q3 GDP at +2.2% removes the deflation tail. DXY 100.3, above 100 for seven consecutive weeks. Bitcoin consolidating near $82k ahead of the print. Dec 9 is the event: a 2027 terminal rate dot above 4.5% forecloses the liquidity thesis; a surprise dovish shift opens it. Until that print, the regime punishes levered risk and new altcoin positions. Confidence nudges to 83 purely on recency — the FOMC is in 48 hours and all the same drivers are in force.",
+    forBook: "Two days to the FOMC dot plot — the regime decision is imminent. Nothing material has changed since Dec 2. The Nov event-risk slate cleared cleanly, Treasury confirmed structural long-end management, and the buyback program expanded. The buyers' strike is structural; Treasury is accommodating it, not resolving it. Confidence holds at 83. The same drivers remain: 30-year above 5.25%, real yields elevated, DXY above 100, no pivot language. Dec 9 is the only event that matters this week. A 2027 terminal rate dot above 4.5% ends the liquidity thesis; a surprise dovish shift opens it. The window for adding leverage or new altcoin positions has now closed ahead of the print — wait for the dot plot before making any new allocation decisions."
   },
 
   regimes: [

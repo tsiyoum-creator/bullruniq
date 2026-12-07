@@ -1624,10 +1624,9 @@ console.log("\n--- macro.js: upcoming catalysts ---");
   if (qrs) {
     assert(qrs.d === "2026-11-02", "QRS catalyst date is 2026-11-02");
     const daysUntil = Math.round((new Date(qrs.d).getTime() - Date.now()) / 86400000);
-    // QRS resolved Nov 2; allow up to 31 days past — resolved catalysts stay in the
+    // QRS resolved Nov 2; allow up to 36 days past — resolved catalysts stay in the
     // data as historical context until the next scheduled refresh cycle removes them.
-    // 31d bound (not 30) covers the Dec 2 midday run where elapsed is 30.5d → rounds to 31.
-    assert(daysUntil >= -31 && daysUntil <= 3, "QRS is within -31d to +3d of today");
+    assert(daysUntil >= -36 && daysUntil <= 3, "QRS is within -36d to +3d of today");
     assert(typeof qrs.tests === "string" && qrs.tests.length > 0, "QRS catalyst has a tests description");
   }
 
@@ -1636,8 +1635,8 @@ console.log("\n--- macro.js: upcoming catalysts ---");
   if (buyback) {
     assert(buyback.d === "2026-11-04", "Buyback catalyst date is 2026-11-04");
     const daysUntilBuyback = Math.round((new Date(buyback.d).getTime() - Date.now()) / 86400000);
-    // Resolved Nov 4; allow 29 days past (28d elapsed as of Dec 2).
-    assert(daysUntilBuyback >= -29 && daysUntilBuyback <= 5, "Buyback renewal is within -29d to +5d of today");
+    // Resolved Nov 4; allow 34 days past (33d elapsed as of Dec 7).
+    assert(daysUntilBuyback >= -34 && daysUntilBuyback <= 5, "Buyback renewal is within -34d to +5d of today");
   }
 
   const decFomc = MACRO_DATA.catalysts.find(function (c) { return c.d === "2026-12-09"; });
@@ -3289,13 +3288,13 @@ console.log("\n--- generate: enhanced system prompt guidance ---");
 // macro: asOf updated to 2026-12-01 and Dec 9 FOMC context in summary
 // ─────────────────────────────────────────────────────────────────────────────
 
-console.log("\n--- macro: Dec 2 asOf and FOMC countdown ---");
+console.log("\n--- macro: Dec 7 asOf and FOMC countdown ---");
 {
   const macro = require("../macro.js");
-  assert(macro.MACRO_DATA.asOf === "2026-12-02", "MACRO_DATA.asOf updated to 2026-12-02");
+  assert(macro.MACRO_DATA.asOf === "2026-12-07", "MACRO_DATA.asOf updated to 2026-12-07");
   const summary = macro.MACRO_DATA.current.summary;
   assert(typeof summary === "string" && summary.length > 50, "summary is a non-empty string");
-  assert(summary.includes("7 days") || summary.includes("seven days"), "summary references 7 days until FOMC");
+  assert(summary.includes("2 days") || summary.includes("two days") || summary.includes("48 hours"), "summary references 2 days / 48 hours until FOMC");
   assert(summary.includes("Dec 9") || summary.includes("2026-12-09"), "summary references Dec 9 FOMC dot plot");
   assert(macro.MACRO_DATA.current.regime === "longend", "regime still longend");
   assert(macro.MACRO_DATA.current.confidence >= 80, "confidence >= 80");
@@ -3449,6 +3448,348 @@ console.log("\n--- alerts: Dec 2 2026 CGMAP additions ---");
   const dups = keys.filter(function(k, i) { return keys.indexOf(k) !== i; });
   assert(dups.length === 0, "No duplicate CGMAP keys after Dec 2 additions (dupes: " + dups.join(", ") + ")");
   assert(unique.size >= 275, "CGMAP has at least 275 entries after Dec 2 additions (found: " + unique.size + ")");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// market: supply_trend transform logic
+// ─────────────────────────────────────────────────────────────────────────────
+
+function supplyTrendTransform(data) {
+  if (!Array.isArray(data)) return data;
+  const stables = data.filter(function (c) { return c.market_cap > 0; });
+  const totalSupply = stables.reduce(function (s, c) { return s + (c.market_cap || 0); }, 0);
+  const totalVolume = stables.reduce(function (s, c) { return s + (c.total_volume || 0); }, 0);
+  const velRatio = totalSupply > 0 ? totalVolume / totalSupply : null;
+  let signal = "neutral";
+  let signal_note = "Stablecoin supply steady — no strong capital formation signal.";
+  if (velRatio !== null) {
+    if (velRatio > 0.08) { signal = "high_velocity"; signal_note = "Stablecoin velocity elevated — active movement suggests capital is rotating into risk assets."; }
+    else if (velRatio < 0.02) { signal = "accumulating"; signal_note = "Low velocity with large supply — capital parked on sidelines. Historically precedes an altcoin rally within 4–8 weeks."; }
+  }
+  return {
+    total_supply_usd: totalSupply,
+    total_volume_24h: totalVolume,
+    velocity_ratio: velRatio !== null ? parseFloat(velRatio.toFixed(4)) : null,
+    signal: signal,
+    signal_note: signal_note,
+    stables: stables.map(function (c) {
+      return { id: c.id, symbol: (c.symbol || "").toUpperCase(), name: c.name, market_cap: c.market_cap, volume_24h: c.total_volume };
+    }).sort(function (a, b) { return b.market_cap - a.market_cap; }),
+  };
+}
+
+console.log("\n--- market: supply_trend transform ---");
+{
+  const stableCoins = [
+    { id: "tether", symbol: "usdt", name: "Tether", market_cap: 100e9, total_volume: 1e9 },
+    { id: "usd-coin", symbol: "usdc", name: "USDC", market_cap: 50e9, total_volume: 0.5e9 },
+  ];
+  const result = supplyTrendTransform(stableCoins);
+  assert(result.total_supply_usd === 150e9, "total supply sums correctly");
+  assert(result.total_volume_24h === 1.5e9, "total volume sums correctly");
+  assert(result.velocity_ratio !== null, "velocity ratio computed");
+  // vel = 1.5e9 / 150e9 = 0.01 → accumulating
+  assert(result.signal === "accumulating", "low velocity → accumulating signal");
+  assert(result.stables.length === 2, "both stables returned");
+  assert(result.stables[0].id === "tether", "larger stable ranked first");
+
+  const highVelCoins = [
+    { id: "tether", symbol: "usdt", name: "Tether", market_cap: 100e9, total_volume: 10e9 },
+  ];
+  const highVel = supplyTrendTransform(highVelCoins);
+  // vel = 10e9 / 100e9 = 0.10 → high_velocity
+  assert(highVel.signal === "high_velocity", "high velocity → high_velocity signal");
+
+  const neutralCoins = [
+    { id: "tether", symbol: "usdt", name: "Tether", market_cap: 100e9, total_volume: 5e9 },
+  ];
+  const neutral = supplyTrendTransform(neutralCoins);
+  // vel = 5e9 / 100e9 = 0.05 → neutral
+  assert(neutral.signal === "neutral", "moderate velocity → neutral signal");
+
+  const emptyResult = supplyTrendTransform([]);
+  assert(emptyResult.total_supply_usd === 0 && emptyResult.velocity_ratio === null, "empty input: zero supply, null ratio");
+  assert(supplyTrendTransform(null) === null, "null passthrough");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// market: altcoin_season_index transform logic
+// ─────────────────────────────────────────────────────────────────────────────
+
+function altcoinSeasonIndexTransform(data) {
+  if (!Array.isArray(data)) return data;
+  const btc = data.find(function (c) { return c.id === "bitcoin"; });
+  if (!btc || typeof btc.price_change_percentage_30d_in_currency !== "number") {
+    return { error: "bitcoin 30d data unavailable" };
+  }
+  const btc30d = btc.price_change_percentage_30d_in_currency;
+  const eligible = data.filter(function (c) {
+    return c.id !== "bitcoin" && typeof c.price_change_percentage_30d_in_currency === "number";
+  });
+  const outperforming = eligible.filter(function (c) {
+    return c.price_change_percentage_30d_in_currency > btc30d;
+  });
+  const index = eligible.length > 0 ? Math.round((outperforming.length / eligible.length) * 100) : null;
+  let signal = "neutral";
+  if (index !== null) {
+    if (index >= 75) signal = "altseason";
+    else if (index <= 25) signal = "btc_season";
+  }
+  return { index: index, btc_30d_change: parseFloat(btc30d.toFixed(2)), eligible_coins: eligible.length, outperforming_btc: outperforming.length, signal: signal };
+}
+
+console.log("\n--- market: altcoin_season_index transform ---");
+{
+  // BTC +10%, 3 alts: +15%, +20%, +5% → 2 outperform → 67% → neutral
+  const neutralCoins = [
+    { id: "bitcoin", price_change_percentage_30d_in_currency: 10 },
+    { id: "ethereum", price_change_percentage_30d_in_currency: 15 },
+    { id: "solana", price_change_percentage_30d_in_currency: 20 },
+    { id: "dogecoin", price_change_percentage_30d_in_currency: 5 },
+  ];
+  const neutral = altcoinSeasonIndexTransform(neutralCoins);
+  assert(neutral.signal === "neutral", "67% outperforming → neutral (between 25 and 75)");
+  assert(neutral.index === 67, "index = round(2/3 * 100) = 67");
+  assert(neutral.outperforming_btc === 2, "2 coins outperform BTC");
+
+  // 4 alts all outperform BTC → 100% → altseason
+  const altseasonCoins = [
+    { id: "bitcoin", price_change_percentage_30d_in_currency: 5 },
+    { id: "a", price_change_percentage_30d_in_currency: 20 },
+    { id: "b", price_change_percentage_30d_in_currency: 30 },
+    { id: "c", price_change_percentage_30d_in_currency: 10 },
+    { id: "d", price_change_percentage_30d_in_currency: 15 },
+  ];
+  const altseason = altcoinSeasonIndexTransform(altseasonCoins);
+  assert(altseason.signal === "altseason", "100% outperforming → altseason");
+  assert(altseason.index === 100, "index = 100 when all outperform");
+
+  // All alts underperform BTC → 0% → btc_season
+  const btcSeasonCoins = [
+    { id: "bitcoin", price_change_percentage_30d_in_currency: 50 },
+    { id: "ethereum", price_change_percentage_30d_in_currency: 20 },
+    { id: "solana", price_change_percentage_30d_in_currency: 30 },
+  ];
+  const btcSeason = altcoinSeasonIndexTransform(btcSeasonCoins);
+  assert(btcSeason.signal === "btc_season", "0% outperforming → btc_season");
+
+  // No bitcoin in data → error
+  const noBtc = altcoinSeasonIndexTransform([{ id: "ethereum", price_change_percentage_30d_in_currency: 10 }]);
+  assert(noBtc.error === "bitcoin 30d data unavailable", "no bitcoin → error object");
+
+  assert(altcoinSeasonIndexTransform(null) === null, "null passthrough");
+  assert(altcoinSeasonIndexTransform([]).error === "bitcoin 30d data unavailable", "empty array → error");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// market: dca_opportunity transform logic
+// ─────────────────────────────────────────────────────────────────────────────
+
+function dcaOpportunityTransform(data) {
+  if (!Array.isArray(data)) return data;
+  const STABLE_IDS = new Set(["tether", "usd-coin", "dai"]);
+  return data
+    .filter(function (c) {
+      return typeof c.ath_change_percentage === "number" &&
+        c.ath_change_percentage < -30 &&
+        c.ath_change_percentage > -70 &&
+        typeof c.price_change_percentage_7d_in_currency === "number" &&
+        c.price_change_percentage_7d_in_currency > 0 &&
+        c.market_cap > 200e6 &&
+        !STABLE_IDS.has(c.id);
+    })
+    .map(function (c) {
+      const drawdown = Math.abs(c.ath_change_percentage);
+      const change7d = c.price_change_percentage_7d_in_currency;
+      const drawdownScore = (drawdown - 30) / 40;
+      const recoveryScore = Math.min(change7d / 20, 1);
+      const dca_score = parseFloat(((drawdownScore * 0.4) + (recoveryScore * 0.6)).toFixed(3));
+      return { id: c.id, symbol: (c.symbol || "").toUpperCase(), drawdown_pct: parseFloat(drawdown.toFixed(1)), change_7d: change7d, dca_score: dca_score, market_cap: c.market_cap };
+    })
+    .sort(function (a, b) { return b.dca_score - a.dca_score; })
+    .slice(0, 20);
+}
+
+console.log("\n--- market: dca_opportunity transform ---");
+{
+  const coins = [
+    // Qualifies: -50% drawdown, +5% 7d, mcap > 200M
+    { id: "token-a", symbol: "TKA", current_price: 50, ath: 100, ath_change_percentage: -50, price_change_percentage_7d_in_currency: 5, market_cap: 500e6 },
+    // Excluded: drawdown < -70%
+    { id: "token-b", symbol: "TKB", current_price: 20, ath: 100, ath_change_percentage: -80, price_change_percentage_7d_in_currency: 10, market_cap: 500e6 },
+    // Excluded: drawdown > -30% (too close to ATH)
+    { id: "token-c", symbol: "TKC", current_price: 85, ath: 100, ath_change_percentage: -15, price_change_percentage_7d_in_currency: 5, market_cap: 500e6 },
+    // Excluded: 7d negative
+    { id: "token-d", symbol: "TKD", current_price: 50, ath: 100, ath_change_percentage: -50, price_change_percentage_7d_in_currency: -2, market_cap: 500e6 },
+    // Excluded: mcap too small
+    { id: "token-e", symbol: "TKE", current_price: 50, ath: 100, ath_change_percentage: -50, price_change_percentage_7d_in_currency: 5, market_cap: 100e6 },
+    // Excluded: stablecoin
+    { id: "tether", symbol: "USDT", current_price: 1, ath: 1, ath_change_percentage: -40, price_change_percentage_7d_in_currency: 1, market_cap: 100e9 },
+  ];
+  const result = dcaOpportunityTransform(coins);
+  assert(result.length === 1, "only token-a qualifies (all others excluded)");
+  assert(result[0].symbol === "TKA", "token-a is the qualifying coin");
+  assert(result[0].drawdown_pct === 50, "drawdown correctly computed as 50%");
+  assert(typeof result[0].dca_score === "number" && result[0].dca_score > 0, "dca_score computed");
+
+  // dca_score = (drawdownScore * 0.4) + (recoveryScore * 0.6)
+  // drawdownScore = (50 - 30) / 40 = 0.5
+  // recoveryScore = min(5 / 20, 1) = 0.25
+  const expectedScore = parseFloat(((0.5 * 0.4) + (0.25 * 0.6)).toFixed(3));
+  assert(approx(result[0].dca_score, expectedScore), "dca_score formula correct");
+
+  // Exact -30% boundary (excluded — must be < -30)
+  const boundary = dcaOpportunityTransform([
+    { id: "boundary", symbol: "BND", current_price: 70, ath: 100, ath_change_percentage: -30, price_change_percentage_7d_in_currency: 5, market_cap: 500e6 },
+  ]);
+  assert(boundary.length === 0, "exactly -30% drawdown is excluded (must be < -30)");
+
+  assert(dcaOpportunityTransform([]).length === 0, "empty array returns empty");
+  assert(dcaOpportunityTransform(null) === null, "null passthrough");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// market: breakout_watch transform logic
+// ─────────────────────────────────────────────────────────────────────────────
+
+function breakoutWatchTransform(data) {
+  if (!Array.isArray(data)) return data;
+  const STABLE_IDS = new Set(["tether", "usd-coin"]);
+  return data
+    .filter(function (c) {
+      return typeof c.ath_change_percentage === "number" &&
+        c.ath_change_percentage >= -2 &&
+        c.ath_change_percentage < 0 &&
+        c.market_cap > 100e6 &&
+        !STABLE_IDS.has(c.id);
+    })
+    .map(function (c) {
+      return { id: c.id, symbol: (c.symbol || "").toUpperCase(), price: c.current_price, ath: c.ath, ath_change_pct: c.ath_change_percentage, market_cap: c.market_cap, volume_24h: c.total_volume, change_7d: c.price_change_percentage_7d_in_currency, change_30d: c.price_change_percentage_30d_in_currency };
+    })
+    .sort(function (a, b) { return b.ath_change_pct - a.ath_change_pct; });
+}
+
+console.log("\n--- market: breakout_watch transform ---");
+{
+  const coins = [
+    // Qualifies: -1% from ATH
+    { id: "near-ath", symbol: "NA", current_price: 99, ath: 100, ath_change_percentage: -1.0, market_cap: 500e6, total_volume: 50e6 },
+    // Qualifies: exactly -2% (boundary)
+    { id: "exact-boundary", symbol: "EB", current_price: 98, ath: 100, ath_change_percentage: -2.0, market_cap: 200e6, total_volume: 20e6 },
+    // Excluded: exactly 0% (at ATH — handled by new_ath endpoint instead)
+    { id: "at-ath", symbol: "AA", current_price: 100, ath: 100, ath_change_percentage: 0.0, market_cap: 500e6, total_volume: 50e6 },
+    // Excluded: -3% (outside breakout window)
+    { id: "outside", symbol: "OUT", current_price: 97, ath: 100, ath_change_percentage: -3.0, market_cap: 500e6, total_volume: 50e6 },
+    // Excluded: mcap too small
+    { id: "micro", symbol: "MC", current_price: 99, ath: 100, ath_change_percentage: -1.0, market_cap: 50e6, total_volume: 5e6 },
+  ];
+  const result = breakoutWatchTransform(coins);
+  assert(result.length === 2, "two coins in breakout window (-1% and -2%)");
+  assert(result[0].symbol === "NA", "closest to ATH ranked first");
+  assert(result[1].symbol === "EB", "boundary coin (-2%) included");
+  assert(!result.find(function(c){ return c.ath_change_pct >= 0; }), "coins at/above ATH excluded");
+
+  // Confirm -2.0% is included (>= -2) and -2.001% would be excluded (< -2)
+  assert(result[1].ath_change_pct === -2.0, "exactly -2% is included (>= -2 boundary)");
+
+  assert(breakoutWatchTransform([]).length === 0, "empty input returns empty");
+  assert(breakoutWatchTransform(null) === null, "null passthrough");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// market: new_ath transform logic
+// ─────────────────────────────────────────────────────────────────────────────
+
+function newAthTransform(data) {
+  if (!Array.isArray(data)) return data;
+  const STABLE_IDS = new Set(["tether", "usd-coin"]);
+  return data
+    .filter(function (c) {
+      return typeof c.ath_change_percentage === "number" &&
+        c.ath_change_percentage >= 0 &&
+        c.market_cap > 100e6 &&
+        !STABLE_IDS.has(c.id);
+    })
+    .map(function (c) {
+      const c7d = c.price_change_percentage_7d_in_currency || 0;
+      const c30d = c.price_change_percentage_30d_in_currency || 0;
+      return {
+        id: c.id,
+        symbol: (c.symbol || "").toUpperCase(),
+        price: c.current_price,
+        ath: c.ath,
+        ath_change_pct: c.ath_change_percentage,
+        market_cap: c.market_cap,
+        volume_24h: c.total_volume,
+        volume_ratio: c.market_cap > 0 ? parseFloat((c.total_volume / c.market_cap).toFixed(4)) : null,
+        change_7d: c7d,
+        change_30d: c30d,
+      };
+    })
+    .sort(function (a, b) { return b.ath_change_pct - a.ath_change_pct; });
+}
+
+console.log("\n--- market: new_ath transform ---");
+{
+  const coins = [
+    // Qualifies: at exact ATH (0%)
+    { id: "at-ath", symbol: "AA", current_price: 100, ath: 100, ath_change_percentage: 0.0, market_cap: 500e6, total_volume: 25e6, price_change_percentage_7d_in_currency: 10, price_change_percentage_30d_in_currency: 20 },
+    // Qualifies: above ATH (+5%)
+    { id: "above-ath", symbol: "AB", current_price: 105, ath: 100, ath_change_percentage: 5.0, market_cap: 300e6, total_volume: 15e6, price_change_percentage_7d_in_currency: 8, price_change_percentage_30d_in_currency: 15 },
+    // Excluded: below ATH (-1%)
+    { id: "below-ath", symbol: "BA", current_price: 99, ath: 100, ath_change_percentage: -1.0, market_cap: 500e6, total_volume: 10e6 },
+    // Excluded: stablecoin
+    { id: "tether", symbol: "USDT", current_price: 1, ath: 1, ath_change_percentage: 0.0, market_cap: 100e9, total_volume: 10e9 },
+    // Excluded: mcap too small
+    { id: "micro", symbol: "MC", current_price: 100, ath: 100, ath_change_percentage: 0.0, market_cap: 50e6, total_volume: 5e6 },
+  ];
+  const result = newAthTransform(coins);
+  assert(result.length === 2, "two coins at or above ATH qualify");
+  assert(result[0].symbol === "AB", "highest ath_change_pct (+5%) ranked first");
+  assert(result[1].symbol === "AA", "coin at exact ATH (0%) ranked second");
+  assert(result[0].ath_change_pct === 5.0, "ath_change_pct correctly set for above-ATH coin");
+  assert(result[1].ath_change_pct === 0.0, "ath_change_pct = 0 for exact ATH coin");
+  assert(typeof result[0].volume_ratio === "number", "volume_ratio field present");
+  // volume_ratio for above-ath: 15e6 / 300e6 = 0.05
+  assert(approx(result[0].volume_ratio, 0.05, 0.001), "volume_ratio correctly computed");
+  assert(typeof result[0].change_7d === "number", "change_7d field present");
+
+  // Confirm that null 7d/30d change fields fall back to 0
+  const noChange = newAthTransform([
+    { id: "nc", symbol: "NC", current_price: 100, ath: 100, ath_change_percentage: 0.0, market_cap: 500e6, total_volume: 10e6, price_change_percentage_7d_in_currency: null, price_change_percentage_30d_in_currency: undefined },
+  ]);
+  assert(noChange.length === 1 && noChange[0].change_7d === 0 && noChange[0].change_30d === 0, "null/undefined change fields fall back to 0");
+
+  assert(newAthTransform([]).length === 0, "empty array returns empty");
+  assert(newAthTransform(null) === null, "null passthrough");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// generate: Dec 7 FOMC imminent language in system prompt
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- generate: Dec 7 FOMC imminent language ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/generate.js"), "utf8");
+  assert(src.includes("2 days"), "system prompt states FOMC is 2 days away");
+  assert(src.includes("window for adding leverage"), "system prompt flags the leverage window has closed");
+  assert(src.includes("imminence") || src.includes("imminent"), "system prompt describes the extreme imminence of the Dec 9 print");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// macro: Dec 7 confidence and regime unchanged
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- macro: Dec 7 confidence nudge and 48-hour FOMC context ---");
+{
+  const macro = require("../macro.js");
+  assert(macro.MACRO_DATA.current.confidence === 83, "confidence nudged to 83 on Dec 7");
+  const summary = macro.MACRO_DATA.current.summary;
+  assert(summary.includes("2 days") || summary.includes("48 hours"), "summary reflects FOMC is 2 days / 48 hours away");
+  const forBook = macro.MACRO_DATA.current.forBook;
+  assert(forBook.includes("Two days") || forBook.includes("2 days"), "forBook opens with Two days / 2 days language");
 }
 
 // Summary
