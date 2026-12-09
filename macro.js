@@ -17,13 +17,13 @@
    Every figure carries asOf + src. null means NO DATA — never guess.
    ================================================================ */
 var MACRO_DATA = {
-  asOf: "2026-12-02",
+  asOf: "2026-12-09",
 
   current: {
     regime: "longend",
-    confidence: 82,
-    summary: "Regime unchanged with 7 days until the Dec 9 FOMC dot plot — now the dominant near-term binary. No new data has moved the regime since Dec 1. The 30-year holds at 5.38% and the 10-year above 5.00%. FOMC held at 3.75–4.00% on Oct 28 with no pivot language. Q3 GDP at +2.2% removes the deflation tail. DXY 100.3 above 100 for six consecutive weeks. IIJA authority expired 2026-09-30. Bitcoin range-bound near $82k. The Dec 9 dot plot is the only near-term event that can change the regime read: a 2027 terminal rate path above 4.5% forecloses the liquidity case; a surprise dovish shift opens it. Until that print, holding the regime at longend with 82% confidence is the right read.",
-    forBook: "Seven days to the FOMC dot plot — the regime clock is ticking. Nothing material changed overnight. The Nov event-risk slate cleared cleanly, Treasury confirmed structural long-end management, and the buyback program expanded. The buyers' strike persists; Treasury is accommodating it, not resolving it. Confidence holds at 82. The same drivers are in force: 30-year above 5.25%, real yields elevated, DXY above 100, no pivot language. Dec 9 is the event that matters. A 2027 terminal rate dot above 4.5% ends the liquidity thesis; a surprise dovish shift opens it. Until that print arrives, the regime punishes levered risk and high-multiple equity. Bitcoin at $82k is range-bound and vulnerable if the dot plot removes any near-term cut expectations. Reduce or avoid adding leverage into the print."
+    confidence: 75,
+    summary: "FOMC dot plot prints today — the dominant binary event has arrived. Regime held at longend pending the outcome. The 30-year holds at 5.38% and the 10-year above 5.00%. FOMC held at 3.75–4.00% on Oct 28 with no pivot language. Q3 GDP at +2.2% removes the deflation tail. DXY 100.3 above 100 for six consecutive weeks. IIJA authority expired 2026-09-30. Bitcoin range-bound near $82k. A 2027 terminal rate dot above 4.5% confirms long-end disorder and forecloses the liquidity thesis; a surprise dovish shift opens the liquidity expansion path. The confidence is reduced to 75% to reflect the binary uncertainty of today's print. Until the dot plot publishes, hold the longend read and avoid adding leverage.",
+    forBook: "FOMC dot plot day — the binary event the regime has been anticipating is printing today. The same structural drivers are intact: 30-year above 5.25%, real yields elevated, DXY above 100, no pivot language through Oct. The buyers' strike persists; Treasury is accommodating it, not resolving it. If the 2027 terminal rate dot comes in above 4.5%, the liquidity thesis is foreclosed and longend holds at high confidence. A surprise dovish shift — 2027 path at or below 4.0% — opens the liquidity expansion path and would require a regime reassessment. Bitcoin at $82k is range-bound and vulnerable to a hawkish dot plot. Confidence reduced to 75% for the binary event window; will reset once the dot plot is in. Avoid new leveraged positions until the outcome is known."
   },
 
   regimes: [
@@ -113,7 +113,7 @@ var MACRO_DATA = {
   catalysts: [
     { d:"2026-11-02", n:"Quarterly refunding statement", tests:"Resolved: $119bn nominal coupons (unchanged), buybacks extended — buyers' strike confirmed structural" },
     { d:"2026-11-04", n:"Buyback authority renewal",     tests:"Resolved: Treasury expanded the buyback program (did not lapse) — active long-end management continues, buyers' strike is structural" },
-    { d:"2026-12-09", n:"FOMC + dot plot",               tests:"Terminal rate and 2027 path. Above 4.5% forecloses the liquidity case" },
+    { d:"2026-12-09", n:"FOMC + dot plot (today)",         tests:"Terminal rate and 2027 path printing now. Above 4.5% forecloses the liquidity case; a dovish surprise opens liquidity expansion" },
     { d:"2027-01-28", n:"FOMC decision (Jan 2027)",      tests:"First 2027 read on the terminal rate path and any early pivot language" },
     { d:"2027-02-01", n:"Section 301 litigation window", tests:"Tariff authority durability after election-year freeze" }
   ]
@@ -189,9 +189,9 @@ var MACRO_TAGS = {
   SAFE:{r:"liquidity", f:null,b:null,  w:"Safe (multisig). Institutional custody infrastructure. Adoption is structural but price action follows liquidity."},
   // L1 / scaling
   ZK:{r:"liquidity",  f:null, b:null,  w:"zkSync. ZK rollup L2. High-beta liquidity trade; sequencer revenue tied to DeFi activity."},
-  STX:{r:"liquidity",  f:null,b:null,  w:"Stacks. Bitcoin L2 for smart contracts. Rides BTC narrative but needs risk-on for DeFi TVL to build."},
-  DYDX:{r:"liquidity", f:null,b:null,  w:"dYdX. Perpetuals DEX. Revenue is directly tied to derivatives volume; highest in risk-on regimes."},
-  GMX:{r:"liquidity",  f:null,b:null,  w:"GMX. Perpetuals DEX on Arbitrum/Avalanche. Fee revenue rises with trading volume in risk-on regimes."},
+  STX:{r:"liquidity",  f:null,b:null,  w:"Stacks. Bitcoin L2 for smart contracts and DeFi. Rides BTC narrative; Nakamoto upgrade expands throughput and sBTC peg utility."},
+  DYDX:{r:"liquidity", f:null,b:null,  w:"dYdX. Perpetuals DEX on its own Cosmos chain. High-volume derivatives venue; revenue is a direct function of market activity."},
+  GMX:{r:"liquidity",  f:null,b:null,  w:"GMX. Perpetuals DEX on Arbitrum and Avalanche. Fee revenue rises directly with derivatives trading volume in risk-on regimes."},
   // Solana DeFi
   ORCA:{r:"liquidity", f:null,b:null,  w:"Orca. Solana AMM. Volume-driven fee revenue; directly tied to Solana ecosystem activity in risk-on."},
   LAYER:{r:"liquidity",f:null,b:null,  w:"Solayer. Solana restaking. Early-stage infrastructure; adoption gated by risk appetite and Solana TVL growth."},
@@ -221,11 +221,7 @@ var MACRO_TAGS = {
   ROSE:{r:"liquidity",f:null,b:null,  w:"Oasis Network. Confidential smart contracts. Privacy-preserving DeFi and AI data narrative; niche but defensible positioning."},
   KAVA:{r:"liquidity",f:null,b:null,  w:"Kava. DeFi lending chain bridging EVM and Cosmos. Revenue is borrowing-demand driven; benefits from liquidity expansion."},
   // DEX and perps infrastructure
-  LRC:{r:"liquidity",f:null,b:null,   w:"Loopring. ZK rollup DEX on Ethereum. Volume-driven fee revenue; performs in liquidity expansion when on-chain trading is elevated."},
-  GMX:{r:"liquidity",f:null,b:null,   w:"GMX. Perpetuals DEX on Arbitrum and Avalanche. Fee revenue rises directly with derivatives trading volume in risk-on regimes."},
-  DYDX:{r:"liquidity",f:null,b:null,  w:"dYdX. Perpetuals DEX on its own Cosmos chain. High-volume derivatives venue; revenue is a direct function of market activity."},
-  // Bitcoin Layer 2
-  STX:{r:"liquidity",f:null,b:null,   w:"Stacks. Bitcoin L2 for smart contracts and DeFi. Rides BTC narrative; Nakamoto upgrade expands throughput and sBTC peg utility."}
+  LRC:{r:"liquidity",f:null,b:null,   w:"Loopring. ZK rollup DEX on Ethereum. Volume-driven fee revenue; performs in liquidity expansion when on-chain trading is elevated."}
 };
 var MTAGK='briq-macrotags';
 var macroTags={};
@@ -302,7 +298,7 @@ function checkFalsifiers(){
   var soon=[],now=Date.now();
   MACRO_DATA.catalysts.forEach(function(c){
     var d=new Date(c.d).getTime(),days=Math.round((d-now)/86400000);
-    if(days>=0&&days<=21)soon.push({n:c.n,d:c.d,days:days,tests:c.tests});
+    if(days>=-1&&days<=21)soon.push({n:c.n,d:c.d,days:days,tests:c.tests});
   });
   return {trips:trips,soon:soon,clean:trips.length===0};
 }
