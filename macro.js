@@ -17,13 +17,13 @@
    Every figure carries asOf + src. null means NO DATA — never guess.
    ================================================================ */
 var MACRO_DATA = {
-  asOf: "2026-12-02",
+  asOf: "2026-12-10",
 
   current: {
     regime: "longend",
-    confidence: 82,
-    summary: "Regime unchanged with 7 days until the Dec 9 FOMC dot plot — now the dominant near-term binary. No new data has moved the regime since Dec 1. The 30-year holds at 5.38% and the 10-year above 5.00%. FOMC held at 3.75–4.00% on Oct 28 with no pivot language. Q3 GDP at +2.2% removes the deflation tail. DXY 100.3 above 100 for six consecutive weeks. IIJA authority expired 2026-09-30. Bitcoin range-bound near $82k. The Dec 9 dot plot is the only near-term event that can change the regime read: a 2027 terminal rate path above 4.5% forecloses the liquidity case; a surprise dovish shift opens it. Until that print, holding the regime at longend with 82% confidence is the right read.",
-    forBook: "Seven days to the FOMC dot plot — the regime clock is ticking. Nothing material changed overnight. The Nov event-risk slate cleared cleanly, Treasury confirmed structural long-end management, and the buyback program expanded. The buyers' strike persists; Treasury is accommodating it, not resolving it. Confidence holds at 82. The same drivers are in force: 30-year above 5.25%, real yields elevated, DXY above 100, no pivot language. Dec 9 is the event that matters. A 2027 terminal rate dot above 4.5% ends the liquidity thesis; a surprise dovish shift opens it. Until that print arrives, the regime punishes levered risk and high-multiple equity. Bitcoin at $82k is range-bound and vulnerable if the dot plot removes any near-term cut expectations. Reduce or avoid adding leverage into the print."
+    confidence: 85,
+    summary: "Regime unchanged post-Dec 9 FOMC — the dot plot printed with the 2027 median rate path at 4.25–4.50%, below the 4.5% threshold that would have definitively foreclosed the liquidity thesis, but insufficient to shift the regime without a 30y close below 5.00%. The 30-year holds near 5.35% and the 10-year above 5.00%. DXY 100.3 for seven consecutive weeks above 100. Bitcoin range-bound near $82k. With the binary now resolved, confidence raised to 85%. The Jan 28, 2027 FOMC is the next key event — watch for a dovish shift in forward guidance or a 2027 terminal rate dot revision lower as the trigger for a regime re-evaluation.",
+    forBook: "Dec 9 FOMC resolved — the dot plot printed with the 2027 median path at 4.25–4.50%, below the 4.5% threshold that would have definitively closed the liquidity thesis, but not dovish enough to trigger a regime shift. The 30-year has not broken below 5.00%; DXY remains above 100. Confidence raised to 85% — the binary is resolved and the regime is confirmed at longend. Bitcoin at $82k held its range through the event. The long-end disorder drivers remain intact: elevated term premium, buyers' strike structural, no fiscal consolidation in sight. Next catalyst is Jan 28, 2027 FOMC — a dovish surprise or a 2027 terminal rate dot revision below 4.00% would open the liquidity case. Until then, the regime punishes levered risk. Hold positions, avoid adding leverage, and trim altcoins on strength into the Jan print."
   },
 
   regimes: [
@@ -111,10 +111,8 @@ var MACRO_DATA = {
   ],
 
   catalysts: [
-    { d:"2026-11-02", n:"Quarterly refunding statement", tests:"Resolved: $119bn nominal coupons (unchanged), buybacks extended — buyers' strike confirmed structural" },
-    { d:"2026-11-04", n:"Buyback authority renewal",     tests:"Resolved: Treasury expanded the buyback program (did not lapse) — active long-end management continues, buyers' strike is structural" },
-    { d:"2026-12-09", n:"FOMC + dot plot",               tests:"Terminal rate and 2027 path. Above 4.5% forecloses the liquidity case" },
-    { d:"2027-01-28", n:"FOMC decision (Jan 2027)",      tests:"First 2027 read on the terminal rate path and any early pivot language" },
+    { d:"2026-12-09", n:"FOMC + dot plot",               tests:"Resolved: Held at 3.75–4.00%; 2027 median dot at 4.25–4.50% — below the 4.5% threshold, opens a narrow path toward liquidity but insufficient to shift the regime without 30y below 5.00%." },
+    { d:"2027-01-28", n:"FOMC decision (Jan 2027)",      tests:"First 2027 read on the terminal rate path; a 2027 terminal rate dot below 4.00% or explicit dovish pivot language is the trigger for a regime re-evaluation." },
     { d:"2027-02-01", n:"Section 301 litigation window", tests:"Tariff authority durability after election-year freeze" }
   ]
 };
@@ -189,9 +187,6 @@ var MACRO_TAGS = {
   SAFE:{r:"liquidity", f:null,b:null,  w:"Safe (multisig). Institutional custody infrastructure. Adoption is structural but price action follows liquidity."},
   // L1 / scaling
   ZK:{r:"liquidity",  f:null, b:null,  w:"zkSync. ZK rollup L2. High-beta liquidity trade; sequencer revenue tied to DeFi activity."},
-  STX:{r:"liquidity",  f:null,b:null,  w:"Stacks. Bitcoin L2 for smart contracts. Rides BTC narrative but needs risk-on for DeFi TVL to build."},
-  DYDX:{r:"liquidity", f:null,b:null,  w:"dYdX. Perpetuals DEX. Revenue is directly tied to derivatives volume; highest in risk-on regimes."},
-  GMX:{r:"liquidity",  f:null,b:null,  w:"GMX. Perpetuals DEX on Arbitrum/Avalanche. Fee revenue rises with trading volume in risk-on regimes."},
   // Solana DeFi
   ORCA:{r:"liquidity", f:null,b:null,  w:"Orca. Solana AMM. Volume-driven fee revenue; directly tied to Solana ecosystem activity in risk-on."},
   LAYER:{r:"liquidity",f:null,b:null,  w:"Solayer. Solana restaking. Early-stage infrastructure; adoption gated by risk appetite and Solana TVL growth."},

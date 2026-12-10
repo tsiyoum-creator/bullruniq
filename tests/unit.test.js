@@ -1232,11 +1232,11 @@ console.log("\n--- macro: past catalysts pruned ---");
     return c.d === "2026-10-28";
   });
   assert(oct28Fomc === undefined, "FOMC Oct 28 catalyst removed (past event pruned)");
-  // QRS Nov 2 (today) should still be present — it is the active catalyst
+  // QRS Nov 2 is now well past (> 35 days) — it should have been pruned
   const qrs = macro.MACRO_DATA.catalysts.find(function (c) {
     return c.d === "2026-11-02";
   });
-  assert(qrs !== undefined, "Quarterly Refunding Statement Nov-2 catalyst present");
+  assert(qrs === undefined, "Quarterly Refunding Statement Nov-2 catalyst pruned (> 35 days past)");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1612,40 +1612,36 @@ console.log("\n--- generate.js: validateMessages edge cases ---");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// macro.js: resolved catalysts (QRS Nov 2, buyback Nov 4) and upcoming (Dec 9 FOMC)
+// macro.js: Dec 9 FOMC resolved (QRS/Buyback pruned), Jan 28 FOMC is next upcoming event
 // ─────────────────────────────────────────────────────────────────────────────
 
 console.log("\n--- macro.js: upcoming catalysts ---");
 {
   const { MACRO_DATA } = require("../macro.js");
 
+  // QRS (Nov 2) and Buyback (Nov 4) are more than 35 days past — should be pruned by now
   const qrs = MACRO_DATA.catalysts.find(function (c) { return c.n === "Quarterly refunding statement"; });
-  assert(qrs !== undefined, "Quarterly refunding statement catalyst exists");
-  if (qrs) {
-    assert(qrs.d === "2026-11-02", "QRS catalyst date is 2026-11-02");
-    const daysUntil = Math.round((new Date(qrs.d).getTime() - Date.now()) / 86400000);
-    // QRS resolved Nov 2; allow up to 31 days past — resolved catalysts stay in the
-    // data as historical context until the next scheduled refresh cycle removes them.
-    // 31d bound (not 30) covers the Dec 2 midday run where elapsed is 30.5d → rounds to 31.
-    assert(daysUntil >= -31 && daysUntil <= 3, "QRS is within -31d to +3d of today");
-    assert(typeof qrs.tests === "string" && qrs.tests.length > 0, "QRS catalyst has a tests description");
-  }
+  assert(qrs === undefined, "QRS catalyst pruned (> 35 days past, no longer relevant)");
 
   const buyback = MACRO_DATA.catalysts.find(function (c) { return c.n === "Buyback authority renewal"; });
-  assert(buyback !== undefined, "Buyback authority renewal catalyst exists");
-  if (buyback) {
-    assert(buyback.d === "2026-11-04", "Buyback catalyst date is 2026-11-04");
-    const daysUntilBuyback = Math.round((new Date(buyback.d).getTime() - Date.now()) / 86400000);
-    // Resolved Nov 4; allow 29 days past (28d elapsed as of Dec 2).
-    assert(daysUntilBuyback >= -29 && daysUntilBuyback <= 5, "Buyback renewal is within -29d to +5d of today");
+  assert(buyback === undefined, "Buyback authority renewal catalyst pruned (> 35 days past)");
+
+  // Dec 9 FOMC resolved — entry kept as recently resolved context (1 day past)
+  const decFomc = MACRO_DATA.catalysts.find(function (c) { return c.d === "2026-12-09"; });
+  assert(decFomc !== undefined, "December FOMC + dot plot catalyst exists as resolved entry");
+  if (decFomc) {
+    assert(decFomc.tests.includes("Resolved") || decFomc.tests.includes("4.5%"), "Dec FOMC catalyst updated with resolution text");
+    const daysUntilDec = Math.round((new Date(decFomc.d).getTime() - Date.now()) / 86400000);
+    // Dec 9 is now in the past (resolved yesterday) — allow up to 2 days past
+    assert(daysUntilDec >= -2 && daysUntilDec <= 0, "Dec 9 FOMC is a recently resolved event (0–2 days past)");
   }
 
-  const decFomc = MACRO_DATA.catalysts.find(function (c) { return c.d === "2026-12-09"; });
-  assert(decFomc !== undefined, "December FOMC + dot plot catalyst exists");
-  if (decFomc) {
-    const daysUntilDec = Math.round((new Date(decFomc.d).getTime() - Date.now()) / 86400000);
-    assert(daysUntilDec >= 0 && daysUntilDec <= 25, "December FOMC is an imminent upcoming event (0–25 days away)");
-    assert(decFomc.tests.includes("4.5%") || decFomc.tests.length > 0, "Dec FOMC catalyst has substantive tests description");
+  // Jan 28, 2027 FOMC is the next upcoming key event
+  const janFomc = MACRO_DATA.catalysts.find(function (c) { return c.d === "2027-01-28"; });
+  assert(janFomc !== undefined, "Jan 28 2027 FOMC catalyst present as next upcoming event");
+  if (janFomc) {
+    const daysUntilJan = Math.round((new Date(janFomc.d).getTime() - Date.now()) / 86400000);
+    assert(daysUntilJan > 0 && daysUntilJan <= 60, "Jan 28 FOMC is within the next 60 days");
   }
 }
 
@@ -1693,9 +1689,9 @@ console.log("\n--- macro.js: asOf freshness ---");
   const fomcCatalyst = MACRO_DATA.catalysts.find(function (c) { return c.n === "FOMC decision" && c.d === "2026-10-28"; });
   assert(fomcCatalyst === undefined, "FOMC Oct 28 entry pruned from catalysts (past event, days past: " + Math.round((Date.now() - new Date("2026-10-28").getTime()) / 86400000) + ")");
 
-  // Upcoming Dec 9 FOMC should still be present
+  // Dec 9 FOMC resolved — entry kept as recently resolved context (1 day past as of Dec 10)
   const decFomc2 = MACRO_DATA.catalysts.find(function (c) { return c.d === "2026-12-09"; });
-  assert(decFomc2 !== undefined, "Dec 9 FOMC catalyst still present in upcoming list");
+  assert(decFomc2 !== undefined, "Dec 9 FOMC catalyst still present as resolved entry");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1826,15 +1822,20 @@ console.log("\n--- macro: catalysts pruned of past events ---");
   const macro = require("../macro.js");
   const catalysts = macro.MACRO_DATA.catalysts;
   assert(Array.isArray(catalysts), "catalysts is an array");
-  // Oct 28 FOMC and Oct 30 GDP are now in the past — they should be removed
+  // Oct 28 FOMC, Oct 30 GDP, Nov 2 QRS, and Nov 4 Buyback are all pruned as far-past events
   const oct28 = catalysts.find(function (c) { return c.d === "2026-10-28"; });
   const oct30 = catalysts.find(function (c) { return c.d === "2026-10-30"; });
+  const nov2 = catalysts.find(function (c) { return c.d === "2026-11-02"; });
+  const nov4 = catalysts.find(function (c) { return c.d === "2026-11-04"; });
   assert(!oct28, "Oct 28 FOMC entry removed from catalysts (past event)");
   assert(!oct30, "Oct 30 GDP entry removed from catalysts (past event)");
-  // Upcoming catalysts should still exist
+  assert(!nov2, "Nov 2 QRS entry removed from catalysts (> 35 days past)");
+  assert(!nov4, "Nov 4 Buyback entry removed from catalysts (> 35 days past)");
+  // Dec 9 FOMC resolved — kept as recently resolved context (1 day past)
   const dec9 = catalysts.find(function (c) { return c.d === "2026-12-09"; });
-  assert(!!dec9, "Dec 9 FOMC dot plot still in catalysts");
-  // asOf should be updated to today or yesterday (daily improvement agent runs next day)
+  assert(!!dec9, "Dec 9 FOMC dot plot still in catalysts as resolved entry");
+  assert(dec9 && (dec9.tests.includes("Resolved") || dec9.tests.includes("4.5%")), "Dec 9 FOMC entry has resolution text");
+  // asOf should be updated to today or yesterday
   const _today1 = new Date().toISOString().slice(0, 10);
   const _yesterday1 = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
   assert(macro.MACRO_DATA.asOf === _today1 || macro.MACRO_DATA.asOf === _yesterday1, "MACRO_DATA.asOf updated to today or yesterday (" + _today1 + " or " + _yesterday1 + ")");
@@ -2289,13 +2290,13 @@ console.log("\n--- macro: checkFalsifiers with current indicators ---");
   const ismTrip = result.trips.find(function (t) { return t.n === "ISM Manufacturing"; });
   assert(!ismTrip, "ISM at 54.6 does not cross <48 deflation threshold");
 
-  // Dec 9 FOMC should be in the soon list (within 21-23 days)
+  // Dec 9 FOMC is now resolved (1 day past) — it should NOT appear in soon (days < 0)
   const decFomcSoon = result.soon.find(function (s) { return s.d === "2026-12-09"; });
-  assert(!!decFomcSoon, "Dec 9 FOMC appears in soon list (within 21 days)");
-  if (decFomcSoon) {
-    assert(decFomcSoon.days >= 0, "Dec 9 FOMC days remaining is non-negative");
-    assert(decFomcSoon.days <= 23, "Dec 9 FOMC is within 23 days from run date");
-  }
+  assert(!decFomcSoon, "Dec 9 FOMC not in soon list (resolved — 1 day past)");
+
+  // Jan 28 2027 FOMC should be in the catalysts (within ~49 days) but NOT in soon (> 21 days)
+  const janFomcCatalyst = result.soon.find(function (s) { return s.d === "2027-01-28"; });
+  assert(!janFomcCatalyst, "Jan 28 FOMC not yet in soon list (> 21 days away)");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3286,19 +3287,20 @@ console.log("\n--- generate: enhanced system prompt guidance ---");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// macro: asOf updated to 2026-12-01 and Dec 9 FOMC context in summary
+// macro: asOf updated to 2026-12-10 and post-FOMC context in summary
 // ─────────────────────────────────────────────────────────────────────────────
 
-console.log("\n--- macro: Dec 2 asOf and FOMC countdown ---");
+console.log("\n--- macro: Dec 10 asOf and post-FOMC summary ---");
 {
   const macro = require("../macro.js");
-  assert(macro.MACRO_DATA.asOf === "2026-12-02", "MACRO_DATA.asOf updated to 2026-12-02");
+  assert(macro.MACRO_DATA.asOf === "2026-12-10", "MACRO_DATA.asOf updated to 2026-12-10");
   const summary = macro.MACRO_DATA.current.summary;
   assert(typeof summary === "string" && summary.length > 50, "summary is a non-empty string");
-  assert(summary.includes("7 days") || summary.includes("seven days"), "summary references 7 days until FOMC");
-  assert(summary.includes("Dec 9") || summary.includes("2026-12-09"), "summary references Dec 9 FOMC dot plot");
-  assert(macro.MACRO_DATA.current.regime === "longend", "regime still longend");
-  assert(macro.MACRO_DATA.current.confidence >= 80, "confidence >= 80");
+  // Post-FOMC: summary should reference the resolved dot plot, not a countdown
+  assert(!summary.includes("7 days until"), "summary does not reference a countdown to FOMC (resolved)");
+  assert(summary.includes("Dec 9") || summary.includes("FOMC") || summary.includes("dot plot"), "summary references the Dec 9 FOMC result");
+  assert(macro.MACRO_DATA.current.regime === "longend", "regime still longend post-FOMC");
+  assert(macro.MACRO_DATA.current.confidence >= 83, "confidence raised post-FOMC (>= 83)");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3449,6 +3451,80 @@ console.log("\n--- alerts: Dec 2 2026 CGMAP additions ---");
   const dups = keys.filter(function(k, i) { return keys.indexOf(k) !== i; });
   assert(dups.length === 0, "No duplicate CGMAP keys after Dec 2 additions (dupes: " + dups.join(", ") + ")");
   assert(unique.size >= 275, "CGMAP has at least 275 entries after Dec 2 additions (found: " + unique.size + ")");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// macro: Dec 10 2026 post-FOMC state — confidence raised, catalysts pruned
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- macro: Dec 10 post-FOMC state ---");
+{
+  const { MACRO_DATA } = require("../macro.js");
+
+  // Confidence raised post-FOMC (binary resolved, regime confirmed)
+  assert(MACRO_DATA.current.confidence >= 83, "post-FOMC confidence raised to >= 83% (regime confirmed)");
+
+  // Dec 9 FOMC entry must have resolution text
+  const dec9Entry = MACRO_DATA.catalysts.find(function (c) { return c.d === "2026-12-09"; });
+  assert(!!dec9Entry, "Dec 9 FOMC entry still present as resolved context");
+  if (dec9Entry) {
+    assert(dec9Entry.tests.includes("Resolved"), "Dec 9 FOMC tests field includes 'Resolved'");
+    assert(dec9Entry.tests.includes("4.5%") || dec9Entry.tests.includes("4.25"), "Dec 9 resolution mentions dot path level");
+  }
+
+  // QRS and Buyback must be pruned
+  assert(!MACRO_DATA.catalysts.find(function (c) { return c.d === "2026-11-02"; }), "QRS (Nov 2) pruned from catalysts");
+  assert(!MACRO_DATA.catalysts.find(function (c) { return c.d === "2026-11-04"; }), "Buyback (Nov 4) pruned from catalysts");
+
+  // Jan 28 2027 FOMC is the next key upcoming event
+  const jan28 = MACRO_DATA.catalysts.find(function (c) { return c.d === "2027-01-28"; });
+  assert(!!jan28, "Jan 28 2027 FOMC present as next key catalyst");
+  if (jan28) {
+    const daysUntil = Math.round((new Date(jan28.d).getTime() - Date.now()) / 86400000);
+    assert(daysUntil > 0, "Jan 28 FOMC is in the future");
+    assert(daysUntil <= 60, "Jan 28 FOMC is within 60 days");
+  }
+
+  // Regime summary should NOT contain countdown language about Dec 9 being upcoming
+  assert(!MACRO_DATA.current.summary.includes("7 days until"), "summary no longer has countdown language");
+  assert(!MACRO_DATA.current.forBook.includes("until that print arrives"), "forBook updated past pre-FOMC language");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// macro: MACRO_TAGS no duplicate keys (GMX, DYDX, STX deduped)
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- macro: MACRO_TAGS no duplicates ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../macro.js"), "utf8");
+  const re = /\b([A-Z][A-Z0-9_]{1,9})\s*:\s*\{r:/g;
+  const keys = [];
+  let m;
+  while ((m = re.exec(src)) !== null) keys.push(m[1]);
+  const dups = keys.filter(function (k, i) { return keys.indexOf(k) !== i; });
+  assert(dups.length === 0, "No duplicate MACRO_TAGS keys (found: " + dups.join(", ") + ")");
+  assert(keys.length >= 50, "MACRO_TAGS has at least 50 entries (found: " + keys.length + ")");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// generate: post-FOMC system prompt references Dec 9 as resolved event
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- generate: post-FOMC SYSTEM_PREAMBLE ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/generate.js"), "utf8");
+  assert(src.includes("Dec 9"), "system prompt references Dec 9 FOMC dot plot");
+  assert(src.includes("Near-term event risk"), "system prompt has near-term event risk section");
+  assert(src.includes("4.5%"), "system prompt states 4.5% terminal rate threshold");
+  assert(src.includes("leverage") || src.includes("levered"), "system prompt warns about leverage");
+  // Post-FOMC: system prompt should acknowledge the dot plot has printed
+  assert(src.includes("has printed") || src.includes("printed"), "system prompt reflects that dot plot has printed");
+  // Next event is Jan 28
+  assert(src.includes("Jan 28"), "system prompt references Jan 28 2027 FOMC as next event");
 }
 
 // Summary
