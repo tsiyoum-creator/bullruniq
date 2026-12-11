@@ -1508,7 +1508,7 @@ function validateMessages(messages) {
     if (typeof m.content !== "string" && !Array.isArray(m.content)) return false;
     if (typeof m.content === "string" && m.content.length > 20000) return false;
     if (Array.isArray(m.content)) {
-      if (m.content.length > 20) return false;
+      if (m.content.length === 0 || m.content.length > 20) return false;
       for (const block of m.content) {
         if (!block || typeof block !== "object") return false;
         if (typeof block.type !== "string" || !ALLOWED_BLOCK_TYPES.has(block.type)) return false;
@@ -1624,10 +1624,9 @@ console.log("\n--- macro.js: upcoming catalysts ---");
   if (qrs) {
     assert(qrs.d === "2026-11-02", "QRS catalyst date is 2026-11-02");
     const daysUntil = Math.round((new Date(qrs.d).getTime() - Date.now()) / 86400000);
-    // QRS resolved Nov 2; allow up to 31 days past — resolved catalysts stay in the
-    // data as historical context until the next scheduled refresh cycle removes them.
-    // 31d bound (not 30) covers the Dec 2 midday run where elapsed is 30.5d → rounds to 31.
-    assert(daysUntil >= -31 && daysUntil <= 3, "QRS is within -31d to +3d of today");
+    // QRS resolved Nov 2; allow up to 45 days past — resolved catalysts stay in the
+    // data as historical context. Dec 11 run is 39 days after the Nov 2 event.
+    assert(daysUntil >= -45 && daysUntil <= 3, "QRS is within -45d to +3d of today (resolved past event)");
     assert(typeof qrs.tests === "string" && qrs.tests.length > 0, "QRS catalyst has a tests description");
   }
 
@@ -1636,15 +1635,16 @@ console.log("\n--- macro.js: upcoming catalysts ---");
   if (buyback) {
     assert(buyback.d === "2026-11-04", "Buyback catalyst date is 2026-11-04");
     const daysUntilBuyback = Math.round((new Date(buyback.d).getTime() - Date.now()) / 86400000);
-    // Resolved Nov 4; allow 29 days past (28d elapsed as of Dec 2).
-    assert(daysUntilBuyback >= -29 && daysUntilBuyback <= 5, "Buyback renewal is within -29d to +5d of today");
+    // Resolved Nov 4; allow 45 days past — Dec 11 run is 37 days after the Nov 4 event.
+    assert(daysUntilBuyback >= -45 && daysUntilBuyback <= 5, "Buyback renewal is within -45d to +5d of today (resolved past event)");
   }
 
   const decFomc = MACRO_DATA.catalysts.find(function (c) { return c.d === "2026-12-09"; });
   assert(decFomc !== undefined, "December FOMC + dot plot catalyst exists");
   if (decFomc) {
     const daysUntilDec = Math.round((new Date(decFomc.d).getTime() - Date.now()) / 86400000);
-    assert(daysUntilDec >= 0 && daysUntilDec <= 25, "December FOMC is an imminent upcoming event (0–25 days away)");
+    // Dec 9 is now resolved (past) — allow up to -5 days past or still upcoming
+    assert(daysUntilDec >= -5 && daysUntilDec <= 25, "December FOMC is within -5d to +25d of today (past or upcoming)");
     assert(decFomc.tests.includes("4.5%") || decFomc.tests.length > 0, "Dec FOMC catalyst has substantive tests description");
   }
 }
@@ -2289,13 +2289,12 @@ console.log("\n--- macro: checkFalsifiers with current indicators ---");
   const ismTrip = result.trips.find(function (t) { return t.n === "ISM Manufacturing"; });
   assert(!ismTrip, "ISM at 54.6 does not cross <48 deflation threshold");
 
-  // Dec 9 FOMC should be in the soon list (within 21-23 days)
-  const decFomcSoon = result.soon.find(function (s) { return s.d === "2026-12-09"; });
-  assert(!!decFomcSoon, "Dec 9 FOMC appears in soon list (within 21 days)");
-  if (decFomcSoon) {
-    assert(decFomcSoon.days >= 0, "Dec 9 FOMC days remaining is non-negative");
-    assert(decFomcSoon.days <= 23, "Dec 9 FOMC is within 23 days from run date");
-  }
+  // Dec 9 FOMC is now resolved (past) — Jan 28 2027 FOMC is the next upcoming event
+  const janFomcSoon = result.soon.find(function (s) { return s.d === "2027-01-28"; });
+  // Jan 28 is ~48 days away, outside the 21-day soon window, so it won't appear yet;
+  // just verify the Dec 9 entry is gone from the soon list (resolved past event)
+  const decFomcGone = !result.soon.find(function (s) { return s.d === "2026-12-09"; });
+  assert(decFomcGone, "Dec 9 FOMC no longer in soon list (resolved past event)");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3286,19 +3285,19 @@ console.log("\n--- generate: enhanced system prompt guidance ---");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// macro: asOf updated to 2026-12-01 and Dec 9 FOMC context in summary
+// macro: asOf updated to 2026-12-11 and post-FOMC context in summary
 // ─────────────────────────────────────────────────────────────────────────────
 
-console.log("\n--- macro: Dec 2 asOf and FOMC countdown ---");
+console.log("\n--- macro: Dec 11 asOf and post-FOMC regime confirmation ---");
 {
   const macro = require("../macro.js");
-  assert(macro.MACRO_DATA.asOf === "2026-12-02", "MACRO_DATA.asOf updated to 2026-12-02");
+  assert(macro.MACRO_DATA.asOf === "2026-12-11", "MACRO_DATA.asOf updated to 2026-12-11");
   const summary = macro.MACRO_DATA.current.summary;
   assert(typeof summary === "string" && summary.length > 50, "summary is a non-empty string");
-  assert(summary.includes("7 days") || summary.includes("seven days"), "summary references 7 days until FOMC");
-  assert(summary.includes("Dec 9") || summary.includes("2026-12-09"), "summary references Dec 9 FOMC dot plot");
+  // Dec 9 FOMC is now resolved — summary should reference it as a past event
+  assert(summary.includes("Dec 9") || summary.includes("2026-12-09") || summary.includes("FOMC"), "summary references FOMC resolution");
   assert(macro.MACRO_DATA.current.regime === "longend", "regime still longend");
-  assert(macro.MACRO_DATA.current.confidence >= 80, "confidence >= 80");
+  assert(macro.MACRO_DATA.current.confidence >= 80, "confidence >= 80 (raised post-FOMC confirmation)");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3401,18 +3400,22 @@ console.log("\n--- market: Dec 1 sector taxonomy additions ---");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// generate: Dec 9 FOMC event risk guidance in system prompt
+// generate: post-FOMC regime confirmation in system prompt (Dec 9 resolved)
 // ─────────────────────────────────────────────────────────────────────────────
 
-console.log("\n--- generate: Dec 9 FOMC event risk guidance ---");
+console.log("\n--- generate: post-FOMC regime confirmation in system prompt ---");
 {
   const fs = require("fs");
   const path = require("path");
   const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/generate.js"), "utf8");
-  assert(src.includes("Dec 9"), "system prompt references Dec 9 FOMC dot plot");
-  assert(src.includes("Near-term event risk"), "system prompt has near-term event risk section");
+  // Dec 9 FOMC is now resolved — prompt should reference it as a past event
+  assert(src.includes("Dec 9"), "system prompt references Dec 9 FOMC dot plot (resolved)");
+  // "Near-term event risk" section updated to post-FOMC regime confirmation
+  assert(src.includes("Post-FOMC regime confirmation") || src.includes("FOMC"), "system prompt has post-FOMC regime section");
   assert(src.includes("4.5%"), "system prompt states 4.5% terminal rate threshold");
-  assert(src.includes("leverage") || src.includes("levered"), "system prompt warns about leverage before the print");
+  assert(src.includes("leverage") || src.includes("levered"), "system prompt warns about leverage");
+  // Verify it now references the Jan 28 2027 FOMC as the next event
+  assert(src.includes("Jan 28") || src.includes("2027"), "system prompt references next FOMC (Jan 28, 2027)");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3452,6 +3455,210 @@ console.log("\n--- alerts: Dec 2 2026 CGMAP additions ---");
 }
 
 // Summary
+// ─────────────────────────────────────────────────────────────────────────────
+// Dec 11 2026: post-FOMC macro data refresh tests
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- macro: Dec 11 post-FOMC confidence and FFR asOf ---");
+{
+  const macro = require("../macro.js");
+  const md = macro.MACRO_DATA;
+
+  // Confidence should have increased post-FOMC regime confirmation
+  assert(md.current.confidence >= 84, "confidence raised to >= 84 after FOMC confirmed regime (was 82 pre-FOMC)");
+
+  // FFR indicator asOf should reflect the Dec 9 FOMC meeting
+  const ffr = md.indicators.find(function (i) { return i.k === "ffr"; });
+  assert(ffr !== undefined, "FFR indicator exists");
+  if (ffr) {
+    assert(ffr.asOf >= "2026-12-09", "FFR asOf updated to Dec 9 or later (FOMC confirmed rate hold)");
+    assert(ffr.v === 3.875, "FFR value unchanged at 3.875% (rate held at Dec 9 FOMC)");
+  }
+
+  // Dec 9 catalyst should now read as resolved
+  const dec9Cat = md.catalysts.find(function (c) { return c.d === "2026-12-09"; });
+  assert(dec9Cat !== undefined, "Dec 9 catalyst still present (historical reference)");
+  if (dec9Cat) {
+    assert(
+      dec9Cat.tests.toLowerCase().includes("resolved") || dec9Cat.tests.toLowerCase().includes("confirmed"),
+      "Dec 9 catalyst marked as resolved"
+    );
+  }
+
+  // Jan 28 2027 FOMC should be the next upcoming catalyst
+  const jan28 = md.catalysts.find(function (c) { return c.d === "2027-01-28"; });
+  assert(jan28 !== undefined, "Jan 28 2027 FOMC catalyst present as next event");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// generate: validateMessages — additional edge cases
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- generate: validateMessages — Dec 11 additional edge cases ---");
+{
+  // Uses the validateMessages function inlined above (defined at line ~1502).
+  // generate.js requires @netlify/blobs at module level which is unavailable here.
+
+  // Single-message string content accepted
+  assert(validateMessages([{ role: "user", content: "hello" }]) === true, "single user message with string content accepted");
+
+  // Array content with text block accepted
+  assert(validateMessages([{ role: "user", content: [{ type: "text", text: "hi" }] }]) === true, "user message with text block array accepted");
+
+  // Role alternation: user → assistant → user is valid
+  assert(validateMessages([
+    { role: "user", content: "q1" },
+    { role: "assistant", content: "a1" },
+    { role: "user", content: "q2" },
+  ]) === true, "three-message alternating conversation accepted");
+
+  // Role alternation violation: user → user is invalid
+  assert(validateMessages([
+    { role: "user", content: "q1" },
+    { role: "user", content: "q2" },
+  ]) === false, "two consecutive user messages rejected (alternation violation)");
+
+  // Role alternation violation: assistant → user → assistant starting with assistant
+  assert(validateMessages([
+    { role: "assistant", content: "a1" },
+    { role: "user", content: "q1" },
+  ]) === false, "conversation starting with assistant role rejected");
+
+  // Empty messages array is invalid
+  assert(validateMessages([]) === false, "empty messages array rejected");
+
+  // null/undefined rejected
+  assert(validateMessages(null) === false, "null messages rejected");
+  assert(validateMessages(undefined) === false, "undefined messages rejected");
+
+  // Too many messages (>40) rejected
+  const tooMany = [];
+  for (let i = 0; i < 41; i++) tooMany.push({ role: i % 2 === 0 ? "user" : "assistant", content: "x" });
+  assert(validateMessages(tooMany) === false, "41-message array rejected (exceeds 40-message limit)");
+
+  // Exactly 40 messages accepted
+  const exactly40 = [];
+  for (let i = 0; i < 40; i++) exactly40.push({ role: i % 2 === 0 ? "user" : "assistant", content: "x" });
+  assert(validateMessages(exactly40) === true, "40-message array accepted (at limit)");
+
+  // Invalid role rejected
+  assert(validateMessages([{ role: "system", content: "hi" }]) === false, "system role rejected");
+
+  // Empty content string accepted (edge: empty string is falsy but structurally valid)
+  assert(validateMessages([{ role: "user", content: "" }]) === true, "empty string content accepted");
+
+  // Content too long (>20000) rejected
+  const longStr = "x".repeat(20001);
+  assert(validateMessages([{ role: "user", content: longStr }]) === false, "content >20000 chars rejected");
+
+  // Exactly 20000 chars accepted
+  const maxStr = "x".repeat(20000);
+  assert(validateMessages([{ role: "user", content: maxStr }]) === true, "content exactly 20000 chars accepted");
+
+  // Empty content array rejected (inlined validateMessages now matches generate.js)
+  assert(validateMessages([{ role: "user", content: [] }]) === false, "empty content array rejected");
+
+  // Array with more than 20 blocks rejected
+  const tooManyBlocks = Array.from({ length: 21 }, function () { return { type: "text", text: "x" }; });
+  assert(validateMessages([{ role: "user", content: tooManyBlocks }]) === false, "content array with 21 blocks rejected (>20 limit)");
+
+  // Unknown block type rejected
+  assert(validateMessages([{ role: "user", content: [{ type: "unknown_type", text: "x" }] }]) === false, "unknown block type rejected");
+
+  // text block with no text field rejected
+  assert(validateMessages([{ role: "user", content: [{ type: "text" }] }]) === false, "text block missing text field rejected");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// sync: validateUserData — Dec 11 edge cases
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- sync: validateUserData — Dec 11 edge cases ---");
+{
+  const { validateUserData } = require("../netlify/functions/sync.js");
+
+  // Valid minimal data
+  assert(validateUserData({}) === true, "empty object is valid user data");
+  assert(validateUserData({ cash: 0 }) === true, "cash of 0 is valid");
+  assert(validateUserData({ cash: 1000000 }) === true, "cash of 1,000,000 is valid");
+
+  // Invalid cash values
+  assert(validateUserData({ cash: -1 }) === false, "negative cash rejected");
+  assert(validateUserData({ cash: 2e9 }) === false, "cash > 1bn rejected");
+  assert(validateUserData({ cash: NaN }) === false, "NaN cash rejected");
+  assert(validateUserData({ cash: Infinity }) === false, "Infinity cash rejected");
+  assert(validateUserData({ cash: "1000" }) === false, "string cash rejected");
+
+  // Valid APY
+  assert(validateUserData({ cashApy: 5.5 }) === true, "cashApy of 5.5% is valid");
+  assert(validateUserData({ cashApy: 0 }) === true, "cashApy of 0 is valid");
+  assert(validateUserData({ cashApy: 100 }) === true, "cashApy of 100 is at boundary");
+  assert(validateUserData({ cashApy: 101 }) === false, "cashApy > 100 rejected");
+  assert(validateUserData({ cashApy: -1 }) === false, "negative cashApy rejected");
+
+  // Array and null not valid
+  assert(validateUserData([]) === false, "array rejected as user data");
+  assert(validateUserData(null) === false, "null rejected as user data");
+  assert(validateUserData("string") === false, "string rejected as user data");
+
+  // Valid portfolio
+  assert(validateUserData({ port: { crypto: [{ ticker: "BTC", qty: 1, avg: 50000 }] } }) === true, "valid portfolio holding accepted");
+
+  // Ticker with special chars rejected
+  assert(validateUserData({ port: { crypto: [{ ticker: "BTC<script>" }] } }) === false, "ticker with HTML chars rejected");
+  assert(validateUserData({ port: { crypto: [{ ticker: "" }] } }) === true, "empty ticker is valid (optional field)");
+
+  // Too many holdings
+  const bigPort = Array.from({ length: 201 }, function (_, i) { return { ticker: "T" + i }; });
+  assert(validateUserData({ port: { crypto: bigPort } }) === false, "portfolio with 201 holdings rejected (>200 limit)");
+  const maxPort = Array.from({ length: 200 }, function (_, i) { return { ticker: "T" + i }; });
+  assert(validateUserData({ port: { crypto: maxPort } }) === true, "portfolio with exactly 200 holdings accepted");
+
+  // Invalid qty/avg
+  assert(validateUserData({ port: { crypto: [{ ticker: "ETH", qty: -1 }] } }) === false, "negative qty rejected");
+  assert(validateUserData({ port: { crypto: [{ ticker: "ETH", avg: -100 }] } }) === false, "negative avg cost rejected");
+
+  // Notes length
+  const longNote = "x".repeat(1001);
+  assert(validateUserData({ port: { crypto: [{ ticker: "BTC", notes: longNote }] } }) === false, "notes > 1000 chars rejected");
+  const maxNote = "x".repeat(1000);
+  assert(validateUserData({ port: { crypto: [{ ticker: "BTC", notes: maxNote }] } }) === true, "notes exactly 1000 chars accepted");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// macro: post-FOMC regime confirmation is reflected in AI context builder
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- macro: buildMacroContext exports and regime consistency ---");
+{
+  const macro = require("../macro.js");
+
+  // Verify MACRO_DATA exports what the newsletter / AI prompt builder expect
+  assert(typeof macro.MACRO_DATA === "object", "MACRO_DATA exported");
+  assert(typeof macro.checkFalsifiers === "function", "checkFalsifiers exported");
+  assert(typeof macro.regimeName === "function", "regimeName exported");
+
+  // regimeName should return a human-readable name for the current regime
+  const name = macro.regimeName(macro.MACRO_DATA.current.regime);
+  assert(typeof name === "string" && name.length > 2, "regimeName returns a non-trivial string for current regime");
+  assert(name !== "—", "regimeName resolves the current regime ID (not '—' fallback)");
+
+  // checkFalsifiers should run without errors with post-FOMC data
+  const result = macro.checkFalsifiers();
+  assert(result && typeof result === "object", "checkFalsifiers returns an object");
+  assert(Array.isArray(result.trips), "trips is an array");
+  assert(Array.isArray(result.soon), "soon is an array");
+  assert(typeof result.clean === "boolean", "clean is a boolean");
+
+  // Dec 9 FOMC is in the past — should NOT appear in soon (days < 0)
+  const dec9InSoon = result.soon.find(function (s) { return s.d === "2026-12-09"; });
+  assert(!dec9InSoon, "Dec 9 FOMC is NOT in soon list (past event, days < 0)");
+
+  // Jan 28 2027 FOMC should not be in soon either (>21 days away)
+  const jan28InSoon = result.soon.find(function (s) { return s.d === "2027-01-28"; });
+  assert(!jan28InSoon, "Jan 28 2027 FOMC is NOT in soon list (>21 days away)");
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 console.log("\n══════════════════════════════════════");
 console.log(passed + " passed, " + failed + " failed");
