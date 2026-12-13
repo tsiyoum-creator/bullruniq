@@ -142,6 +142,12 @@ const CGMAP = {
   IOST:"iostoken", WAVES:"waves",
   NANO:"nano", SC:"siacoin",
   ONG:"ontology-gas", ONT:"ontology",
+  // Dec 13 2026 additions — post-FOMC regime, threshold BTC bridge, and emerging DeFi
+  TBTC:"threshold-bitcoin",
+  SPEC:"spectra-finance", BTRST:"braintrust",
+  NFP:"nfprompt",
+  GLM:"golem", CTXC:"cortex",
+  BOBA:"boba-network", SYRUP:"syrup-fi",
 };
 
 const CG_UA = process.env.COINGECKO_API_KEY
