@@ -17,13 +17,13 @@
    Every figure carries asOf + src. null means NO DATA — never guess.
    ================================================================ */
 var MACRO_DATA = {
-  asOf: "2026-12-02",
+  asOf: "2026-12-14",
 
   current: {
     regime: "longend",
-    confidence: 82,
-    summary: "Regime unchanged with 7 days until the Dec 9 FOMC dot plot — now the dominant near-term binary. No new data has moved the regime since Dec 1. The 30-year holds at 5.38% and the 10-year above 5.00%. FOMC held at 3.75–4.00% on Oct 28 with no pivot language. Q3 GDP at +2.2% removes the deflation tail. DXY 100.3 above 100 for six consecutive weeks. IIJA authority expired 2026-09-30. Bitcoin range-bound near $82k. The Dec 9 dot plot is the only near-term event that can change the regime read: a 2027 terminal rate path above 4.5% forecloses the liquidity case; a surprise dovish shift opens it. Until that print, holding the regime at longend with 82% confidence is the right read.",
-    forBook: "Seven days to the FOMC dot plot — the regime clock is ticking. Nothing material changed overnight. The Nov event-risk slate cleared cleanly, Treasury confirmed structural long-end management, and the buyback program expanded. The buyers' strike persists; Treasury is accommodating it, not resolving it. Confidence holds at 82. The same drivers are in force: 30-year above 5.25%, real yields elevated, DXY above 100, no pivot language. Dec 9 is the event that matters. A 2027 terminal rate dot above 4.5% ends the liquidity thesis; a surprise dovish shift opens it. Until that print arrives, the regime punishes levered risk and high-multiple equity. Bitcoin at $82k is range-bound and vulnerable if the dot plot removes any near-term cut expectations. Reduce or avoid adding leverage into the print."
+    confidence: 85,
+    summary: "The Dec 9 FOMC dot plot has printed. The Fed held at 3.75–4.00%; the median 2027 dot placed the terminal rate at 4.25% — two cuts from here — below the 4.5% level that would have foreclosed the liquidity case. The binary risk resolved without triggering a regime change. The 30-year holds at 5.38% and the 10-year above 5.00%; the buyers' strike is structural and unchanged. DXY above 100 for seven consecutive weeks. The dot plot outcome is marginally constructive: the liquidity case is not foreclosed, but no pivot language was added and long-end dysfunction persists. Regime remains longend; confidence raised to 85 on resolution of the binary. Next scheduled regime test: Jan 28 FOMC.",
+    forBook: "Dec 9 printed and the binary resolved without a shock. The Fed held, the dot placed terminal at 4.25% — the 4.5% worst case did not materialise. That removes the tail risk of the liquidity case being formally foreclosed, but adds no positive catalyst. The 30-year at 5.38% and buyers' strike unchanged are the operative inputs. DXY above 100 continues to suppress offshore dollar liquidity. Confidence raised to 85 now that the dominant event-risk is behind us. The regime stays longend; positions set for liquidity expansion remain early. The next read is Jan 28 — the first 2027 FOMC. Until then the same drivers are in force: avoid adding leverage, hold the defensive posture, and treat any rally into this regime as a sell-and-reduce opportunity rather than a signal to add."
   },
 
   regimes: [
@@ -113,7 +113,7 @@ var MACRO_DATA = {
   catalysts: [
     { d:"2026-11-02", n:"Quarterly refunding statement", tests:"Resolved: $119bn nominal coupons (unchanged), buybacks extended — buyers' strike confirmed structural" },
     { d:"2026-11-04", n:"Buyback authority renewal",     tests:"Resolved: Treasury expanded the buyback program (did not lapse) — active long-end management continues, buyers' strike is structural" },
-    { d:"2026-12-09", n:"FOMC + dot plot",               tests:"Terminal rate and 2027 path. Above 4.5% forecloses the liquidity case" },
+    { d:"2026-12-09", n:"FOMC + dot plot",               tests:"Resolved: Fed held 3.75–4.00%; 2027 terminal dot at 4.25% (2 cuts). Below 4.5% — liquidity case not foreclosed but no pivot language added. 30y unchanged, longend regime intact" },
     { d:"2027-01-28", n:"FOMC decision (Jan 2027)",      tests:"First 2027 read on the terminal rate path and any early pivot language" },
     { d:"2027-02-01", n:"Section 301 litigation window", tests:"Tariff authority durability after election-year freeze" }
   ]
