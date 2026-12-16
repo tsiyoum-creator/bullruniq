@@ -17,13 +17,13 @@
    Every figure carries asOf + src. null means NO DATA — never guess.
    ================================================================ */
 var MACRO_DATA = {
-  asOf: "2026-12-02",
+  asOf: "2026-12-16",
 
   current: {
     regime: "longend",
     confidence: 82,
-    summary: "Regime unchanged with 7 days until the Dec 9 FOMC dot plot — now the dominant near-term binary. No new data has moved the regime since Dec 1. The 30-year holds at 5.38% and the 10-year above 5.00%. FOMC held at 3.75–4.00% on Oct 28 with no pivot language. Q3 GDP at +2.2% removes the deflation tail. DXY 100.3 above 100 for six consecutive weeks. IIJA authority expired 2026-09-30. Bitcoin range-bound near $82k. The Dec 9 dot plot is the only near-term event that can change the regime read: a 2027 terminal rate path above 4.5% forecloses the liquidity case; a surprise dovish shift opens it. Until that print, holding the regime at longend with 82% confidence is the right read.",
-    forBook: "Seven days to the FOMC dot plot — the regime clock is ticking. Nothing material changed overnight. The Nov event-risk slate cleared cleanly, Treasury confirmed structural long-end management, and the buyback program expanded. The buyers' strike persists; Treasury is accommodating it, not resolving it. Confidence holds at 82. The same drivers are in force: 30-year above 5.25%, real yields elevated, DXY above 100, no pivot language. Dec 9 is the event that matters. A 2027 terminal rate dot above 4.5% ends the liquidity thesis; a surprise dovish shift opens it. Until that print arrives, the regime punishes levered risk and high-multiple equity. Bitcoin at $82k is range-bound and vulnerable if the dot plot removes any near-term cut expectations. Reduce or avoid adding leverage into the print."
+    summary: "Dec 9 FOMC resolved: held at 3.75–4.00%, dot plot showed 1 cut in 2027 with a terminal rate path of 3.50%. Marginally dovish relative to the no-cut base case but insufficient to close the 30-year spread or trigger a regime transition. The 30-year at 5.38% and the 10-year above 5.00% persist. DXY 100.3 holds above 100. The buyers' strike is structural — a marginal dovish tilt on the 2027 dot does not resolve the term premium problem. Regime stays at longend with 82% confidence. The liquidity case requires more than 1 cut on the dot: it requires the Fed to actively suppress the long end or for the 30-year to break sustainably below 5%. Neither is in view. Next catalyst: Jan 28 2027 FOMC.",
+    forBook: "Dec 9 FOMC printed: 1 cut in 2027, terminal at 3.50%. Marginally dovish but no pivot — it did not move the 30-year. The regime call is intact. Bitcoin held at $82k through the print, confirming range-bound behavior. The buyers' strike continues; Treasury buybacks remain active. Confidence holds at 82. The same drivers are in force: 30-year above 5.25%, real yields elevated, DXY above 100. Jan 28 2027 is the next scheduled FOMC read. A 2027 terminal rate dot that moves further toward 3.00% would begin to open the liquidity case; a reversion to no-cut language closes it. Hold the same posture into Jan."
   },
 
   regimes: [
@@ -113,7 +113,7 @@ var MACRO_DATA = {
   catalysts: [
     { d:"2026-11-02", n:"Quarterly refunding statement", tests:"Resolved: $119bn nominal coupons (unchanged), buybacks extended — buyers' strike confirmed structural" },
     { d:"2026-11-04", n:"Buyback authority renewal",     tests:"Resolved: Treasury expanded the buyback program (did not lapse) — active long-end management continues, buyers' strike is structural" },
-    { d:"2026-12-09", n:"FOMC + dot plot",               tests:"Terminal rate and 2027 path. Above 4.5% forecloses the liquidity case" },
+    { d:"2026-12-09", n:"FOMC + dot plot",               tests:"Resolved: held at 3.75–4.00%, dot plot 1 cut in 2027, terminal at 3.50% — marginally dovish, did not move the 30-year, regime call intact" },
     { d:"2027-01-28", n:"FOMC decision (Jan 2027)",      tests:"First 2027 read on the terminal rate path and any early pivot language" },
     { d:"2027-02-01", n:"Section 301 litigation window", tests:"Tariff authority durability after election-year freeze" }
   ]
@@ -299,10 +299,12 @@ function checkFalsifiers(){
   });
   // Use real current time so "inside 21 days" reflects actual remaining days,
   // not days from the last data refresh.
+  // Include recently-resolved events (up to 10 days past) so they stay visible
+  // in the brief until the next refresh cycle removes them.
   var soon=[],now=Date.now();
   MACRO_DATA.catalysts.forEach(function(c){
     var d=new Date(c.d).getTime(),days=Math.round((d-now)/86400000);
-    if(days>=0&&days<=21)soon.push({n:c.n,d:c.d,days:days,tests:c.tests});
+    if(days>=-10&&days<=21)soon.push({n:c.n,d:c.d,days:days,tests:c.tests});
   });
   return {trips:trips,soon:soon,clean:trips.length===0};
 }
