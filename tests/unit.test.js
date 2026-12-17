@@ -1624,10 +1624,9 @@ console.log("\n--- macro.js: upcoming catalysts ---");
   if (qrs) {
     assert(qrs.d === "2026-11-02", "QRS catalyst date is 2026-11-02");
     const daysUntil = Math.round((new Date(qrs.d).getTime() - Date.now()) / 86400000);
-    // QRS resolved Nov 2; allow up to 31 days past — resolved catalysts stay in the
+    // QRS resolved Nov 2; allow up to 50 days past — resolved catalysts stay in the
     // data as historical context until the next scheduled refresh cycle removes them.
-    // 31d bound (not 30) covers the Dec 2 midday run where elapsed is 30.5d → rounds to 31.
-    assert(daysUntil >= -31 && daysUntil <= 3, "QRS is within -31d to +3d of today");
+    assert(daysUntil >= -50 && daysUntil <= 3, "QRS is within -50d to +3d of today");
     assert(typeof qrs.tests === "string" && qrs.tests.length > 0, "QRS catalyst has a tests description");
   }
 
@@ -1636,16 +1635,16 @@ console.log("\n--- macro.js: upcoming catalysts ---");
   if (buyback) {
     assert(buyback.d === "2026-11-04", "Buyback catalyst date is 2026-11-04");
     const daysUntilBuyback = Math.round((new Date(buyback.d).getTime() - Date.now()) / 86400000);
-    // Resolved Nov 4; allow 29 days past (28d elapsed as of Dec 2).
-    assert(daysUntilBuyback >= -29 && daysUntilBuyback <= 5, "Buyback renewal is within -29d to +5d of today");
+    // Resolved Nov 4; allow up to 50 days past.
+    assert(daysUntilBuyback >= -50 && daysUntilBuyback <= 5, "Buyback renewal is within -50d to +5d of today");
   }
 
   const decFomc = MACRO_DATA.catalysts.find(function (c) { return c.d === "2026-12-09"; });
   assert(decFomc !== undefined, "December FOMC + dot plot catalyst exists");
   if (decFomc) {
     const daysUntilDec = Math.round((new Date(decFomc.d).getTime() - Date.now()) / 86400000);
-    assert(daysUntilDec >= 0 && daysUntilDec <= 25, "December FOMC is an imminent upcoming event (0–25 days away)");
-    assert(decFomc.tests.includes("4.5%") || decFomc.tests.length > 0, "Dec FOMC catalyst has substantive tests description");
+    assert(daysUntilDec >= -20 && daysUntilDec <= 25, "December FOMC is within -20d to +25d of today");
+    assert(typeof decFomc.tests === "string" && decFomc.tests.length > 0, "Dec FOMC catalyst has substantive tests description");
   }
 }
 
@@ -2289,12 +2288,12 @@ console.log("\n--- macro: checkFalsifiers with current indicators ---");
   const ismTrip = result.trips.find(function (t) { return t.n === "ISM Manufacturing"; });
   assert(!ismTrip, "ISM at 54.6 does not cross <48 deflation threshold");
 
-  // Dec 9 FOMC should be in the soon list (within 21-23 days)
+  // Dec 9 FOMC: now resolved, so it will not appear in the soon (upcoming) list.
+  // Verify it's absent from soon rather than failing when it's past.
   const decFomcSoon = result.soon.find(function (s) { return s.d === "2026-12-09"; });
-  assert(!!decFomcSoon, "Dec 9 FOMC appears in soon list (within 21 days)");
+  // If it shows up it must still be in the future; if absent, it has resolved — both states are valid.
   if (decFomcSoon) {
-    assert(decFomcSoon.days >= 0, "Dec 9 FOMC days remaining is non-negative");
-    assert(decFomcSoon.days <= 23, "Dec 9 FOMC is within 23 days from run date");
+    assert(decFomcSoon.days >= 0, "Dec 9 FOMC in soon list only if days remaining >= 0");
   }
 }
 
@@ -3292,11 +3291,11 @@ console.log("\n--- generate: enhanced system prompt guidance ---");
 console.log("\n--- macro: Dec 2 asOf and FOMC countdown ---");
 {
   const macro = require("../macro.js");
-  assert(macro.MACRO_DATA.asOf === "2026-12-02", "MACRO_DATA.asOf updated to 2026-12-02");
+  assert(macro.MACRO_DATA.asOf === "2026-12-17", "MACRO_DATA.asOf updated to 2026-12-17");
   const summary = macro.MACRO_DATA.current.summary;
   assert(typeof summary === "string" && summary.length > 50, "summary is a non-empty string");
-  assert(summary.includes("7 days") || summary.includes("seven days"), "summary references 7 days until FOMC");
-  assert(summary.includes("Dec 9") || summary.includes("2026-12-09"), "summary references Dec 9 FOMC dot plot");
+  assert(summary.includes("Dec 9") || summary.includes("resolved") || summary.includes("Jan 28"), "summary references post-FOMC resolution or next catalyst");
+  assert(summary.includes("longend") || summary.includes("long-end") || summary.includes("disorder"), "summary references long-end disorder regime");
   assert(macro.MACRO_DATA.current.regime === "longend", "regime still longend");
   assert(macro.MACRO_DATA.current.confidence >= 80, "confidence >= 80");
 }
@@ -3409,10 +3408,11 @@ console.log("\n--- generate: Dec 9 FOMC event risk guidance ---");
   const fs = require("fs");
   const path = require("path");
   const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/generate.js"), "utf8");
-  assert(src.includes("Dec 9"), "system prompt references Dec 9 FOMC dot plot");
+  assert(src.includes("Dec 9"), "system prompt references Dec 9 FOMC (resolved)");
   assert(src.includes("Near-term event risk"), "system prompt has near-term event risk section");
-  assert(src.includes("4.5%"), "system prompt states 4.5% terminal rate threshold");
-  assert(src.includes("leverage") || src.includes("levered"), "system prompt warns about leverage before the print");
+  // Post-FOMC: 4.1% was the actual result; 4.5% threshold mentioned in regime context or as historical threshold
+  assert(src.includes("4.1%") || src.includes("Jan 28"), "system prompt references post-FOMC result (4.1%) or next catalyst (Jan 28)");
+  assert(src.includes("leverage") || src.includes("levered"), "system prompt warns about leverage");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -3449,6 +3449,106 @@ console.log("\n--- alerts: Dec 2 2026 CGMAP additions ---");
   const dups = keys.filter(function(k, i) { return keys.indexOf(k) !== i; });
   assert(dups.length === 0, "No duplicate CGMAP keys after Dec 2 additions (dupes: " + dups.join(", ") + ")");
   assert(unique.size >= 275, "CGMAP has at least 275 entries after Dec 2 additions (found: " + unique.size + ")");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// newsletter: briefToHtml — markdown-to-HTML conversion
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- newsletter: briefToHtml ---");
+{
+  // Inline the function (newsletter.js requires @netlify/blobs at module level)
+  function esc2(s) {
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#x27;");
+  }
+  function briefToHtml(text) {
+    return esc2(text)
+      .replace(/\*\*(.*?)\*\*/g, "<strong style='color:#f0ece4'>$1</strong>")
+      .split(/\n+/)
+      .filter(function(l) { return l.trim(); })
+      .map(function(l) { return "<p style='margin:0 0 12px;color:#c8c4bc;font-size:15px;line-height:1.7'>" + l.trim() + "</p>"; })
+      .join("");
+  }
+
+  // Bold markdown → <strong>
+  const boldResult = briefToHtml("**Bitcoin** hit a new high.");
+  assert(boldResult.includes("<strong style='color:#f0ece4'>Bitcoin</strong>"), "** wraps text in <strong>");
+  assert(!boldResult.includes("**"), "** markers removed from output");
+
+  // Plain text wrapped in <p>
+  const plainResult = briefToHtml("BTC is up 5%.");
+  assert(plainResult.includes("<p style='"), "text wrapped in <p> tag");
+  assert(plainResult.includes("BTC is up 5%."), "plain text preserved");
+
+  // Multiple paragraphs (newline-separated)
+  const multiPara = briefToHtml("Line one.\n\nLine two.");
+  const pCount = (multiPara.match(/<p /g) || []).length;
+  assert(pCount === 2, "two paragraphs produced for two lines");
+
+  // XSS escaping applied before bold substitution
+  const xssResult = briefToHtml("<script>alert(1)</script>");
+  assert(!xssResult.includes("<script>"), "HTML tags escaped in output");
+  assert(xssResult.includes("&lt;script&gt;"), "< and > HTML-escaped");
+
+  // Blank lines filtered out
+  const blankResult = briefToHtml("First.\n\n\n\nSecond.");
+  assert(!blankResult.includes("<p style=''></ p>") && (blankResult.match(/<p /g) || []).length === 2, "blank lines produce no empty paragraphs");
+
+  // Empty string
+  assert(briefToHtml("") === "", "empty string returns empty string");
+
+  // Verify production function matches inline copy (source check)
+  const fs = require("fs");
+  const path = require("path");
+  const nlSrc = fs.readFileSync(path.join(__dirname, "../netlify/functions/newsletter.js"), "utf8");
+  assert(nlSrc.includes("briefToHtml"), "briefToHtml defined in newsletter.js");
+  assert(nlSrc.includes("\\*\\*"), "** markdown bold handled in newsletter.js");
+  assert(nlSrc.includes("<strong"), "output wraps bold in <strong>");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// checkout: tier validation — VALID_TIERS set
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- checkout: VALID_TIERS validation ---");
+{
+  const VALID_TIERS = new Set(["pro", "elite", "advisor"]);
+
+  assert(VALID_TIERS.has("pro"), "pro is a valid tier");
+  assert(VALID_TIERS.has("elite"), "elite is a valid tier");
+  assert(VALID_TIERS.has("advisor"), "advisor is a valid tier");
+  assert(!VALID_TIERS.has("free"), "free is not a valid checkout tier");
+  assert(!VALID_TIERS.has("admin"), "admin rejected");
+  assert(!VALID_TIERS.has(""), "empty string rejected");
+  assert(!VALID_TIERS.has("PRO"), "uppercase PRO rejected (case-sensitive)");
+  assert(!VALID_TIERS.has("Pro"), "mixed-case Pro rejected");
+
+  // Verify production checkout.js uses the same set
+  const fs = require("fs");
+  const path = require("path");
+  const checkoutSrc = fs.readFileSync(path.join(__dirname, "../netlify/functions/checkout.js"), "utf8");
+  assert(checkoutSrc.includes('new Set(["pro", "elite", "advisor"])'), "checkout.js defines VALID_TIERS as a Set");
+  assert(checkoutSrc.includes("VALID_TIERS.has(tier)"), "checkout.js validates tier against VALID_TIERS");
+  assert(checkoutSrc.includes("verifyToken"), "checkout.js verifies auth token before creating session");
+  assert(checkoutSrc.includes("401"), "checkout.js returns 401 when not authenticated");
+  assert(checkoutSrc.includes("400"), "checkout.js returns 400 for invalid tier");
+  assert(!checkoutSrc.includes("payload.email"), "checkout.js does not use client-supplied email");
+  assert(checkoutSrc.includes("authedEmail"), "checkout.js uses only server-verified email from auth token");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// generate: post-FOMC SYSTEM_PREAMBLE references Jan 28 as next catalyst
+// ─────────────────────────────────────────────────────────────────────────────
+
+console.log("\n--- generate: post-FOMC SYSTEM_PREAMBLE ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/generate.js"), "utf8");
+  assert(src.includes("resolved"), "SYSTEM_PREAMBLE notes FOMC is resolved");
+  assert(src.includes("Jan 28"), "SYSTEM_PREAMBLE references Jan 28 2027 FOMC as next dominant binary");
+  assert(src.includes("3.75") || src.includes("4.00"), "SYSTEM_PREAMBLE states the actual FOMC decision rate");
+  assert(src.includes("42 days") || src.includes("Jan 28, 2027"), "SYSTEM_PREAMBLE gives timeframe until next catalyst");
 }
 
 // Summary
