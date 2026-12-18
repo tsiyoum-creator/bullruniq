@@ -5,7 +5,7 @@
 // Secret: AUTH_SECRET env var — required. Returns 500 when absent (no fallback).
 
 const crypto = require("crypto");
-const { secretKey, signToken, planFor, json } = require("./_lib");
+const { secretKey, signToken, planFor, json, isValidEmail } = require("./_lib");
 
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://bullruniq.com";
 
@@ -37,9 +37,7 @@ exports.handler = async function (event) {
   try { p = JSON.parse(event.body || "{}"); } catch (e) {}
   const action = p.action;
   const email = String(p.email || "").trim().toLowerCase();
-  const atIdx = email.indexOf("@");
-  const domain = atIdx > 0 ? email.slice(atIdx + 1) : "";
-  if (!email || atIdx < 1 || email.length > 200 || !domain.includes(".") || domain.endsWith(".")) return jsonCors(400, { error: "Enter a valid email." });
+  if (!isValidEmail(email)) return jsonCors(400, { error: "Enter a valid email." });
 
   const blobs = require("@netlify/blobs");
   try { blobs.connectLambda(event); } catch (e) { console.log("[auth] connectLambda failed:", e.message); }

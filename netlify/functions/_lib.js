@@ -54,6 +54,14 @@ function esc(s) {
     .replace(/"/g, "&quot;").replace(/'/g, "&#x27;");
 }
 
+// Strict single-address email check. Rejects whitespace, commas/semicolons and
+// angle brackets so a crafted value like "a@b.com,victim@x.com" can never make the
+// mail provider deliver a login code to more than one recipient.
+function isValidEmail(s) {
+  if (typeof s !== "string" || s.length < 3 || s.length > 200) return false;
+  return /^[^\s@,;<>()[\]\\"]+@[^\s@,;<>()[\]\\"]+\.[^\s@,;<>()[\]\\".]+$/.test(s);
+}
+
 // Fetch all blobs across pagination pages. Returns a flat array of keys.
 async function listAllKeys(store) {
   const keys = [];
@@ -89,4 +97,4 @@ function verifyUnsub(email, token) {
 // doesn't silently diverge between the two files.
 const PLAN_DAILY_CAPS = { free: 50, pro: 500, elite: 1000, advisor: 2000 };
 
-module.exports = { secretKey, signToken, verifyToken, planFor, json, esc, listAllKeys, signUnsub, verifyUnsub, PLAN_DAILY_CAPS };
+module.exports = { secretKey, signToken, verifyToken, planFor, json, esc, listAllKeys, isValidEmail, signUnsub, verifyUnsub, PLAN_DAILY_CAPS };
