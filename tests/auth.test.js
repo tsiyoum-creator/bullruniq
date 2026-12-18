@@ -1861,6 +1861,22 @@ console.log("\n--- track.js: tab/newline stripping in beacon fields ---");
   assert(sanitizeField("x".repeat(400), 300).length === 300, "track.js: meta truncated at 300");
 }
 
+console.log("\n--- _lib.isValidEmail: single-recipient guard ---");
+{
+  const { isValidEmail: valid } = require("../netlify/functions/_lib");
+  assert(valid("a@b.com"), "lib: plain address passes");
+  assert(valid("first.last+tag@sub.example.co"), "lib: plus/subdomain passes");
+  assert(!valid("a@b.com,victim@x.com"), "lib: comma-separated list rejected");
+  assert(!valid("a@b.com;victim@x.com"), "lib: semicolon list rejected");
+  assert(!valid("a@b.com victim@x.com"), "lib: whitespace rejected");
+  assert(!valid("Name <a@b.com>"), "lib: display-name form rejected");
+  assert(!valid("a@b"), "lib: no TLD rejected");
+  assert(!valid("a@b."), "lib: trailing dot rejected");
+  assert(!valid("@b.com"), "lib: empty local part rejected");
+  assert(!valid(null) && !valid(undefined) && !valid(42), "lib: non-strings rejected");
+  assert(!valid("a".repeat(201) + "@b.com"), "lib: >200 chars rejected");
+}
+
 }).catch(function (err) {
   console.error("Async test error:", err);
   failed++;
