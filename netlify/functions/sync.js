@@ -16,6 +16,9 @@ const CORS = {
   "X-Content-Type-Options": "nosniff",
 };
 const MAX_BYTES = 256 * 1024;
+// Sanity ceiling for any per-holding number; rejects absurd values that would break alert math.
+const MAX_NUM = 1e12;
+function okNum(v) { return typeof v === "number" && isFinite(v) && v >= 0 && v <= MAX_NUM; }
 
 // Server-managed alert flags that users must not be able to set directly.
 // If a client POSTs these, we strip them before saving so alerts cannot be silenced.
@@ -71,10 +74,10 @@ function validateUserData(data) {
       if (h.ticker && h.ticker.length > 20) return false;
       if (h.ticker && !/^[A-Za-z0-9._-]{1,20}$/.test(h.ticker)) return false;
       if (h.name !== undefined && (typeof h.name !== "string" || h.name.length > 100)) return false;
-      if (h.qty !== undefined && (typeof h.qty !== "number" || !isFinite(h.qty) || h.qty < 0)) return false;
-      if (h.avg !== undefined && (typeof h.avg !== "number" || !isFinite(h.avg) || h.avg < 0)) return false;
-      if (h.stop !== undefined && (typeof h.stop !== "number" || !isFinite(h.stop) || h.stop < 0)) return false;
-      if (h.tp !== undefined && (typeof h.tp !== "number" || !isFinite(h.tp) || h.tp < 0)) return false;
+      if (h.qty !== undefined && !okNum(h.qty)) return false;
+      if (h.avg !== undefined && !okNum(h.avg)) return false;
+      if (h.stop !== undefined && !okNum(h.stop)) return false;
+      if (h.tp !== undefined && !okNum(h.tp)) return false;
       if (h.notes !== undefined && (typeof h.notes !== "string" || h.notes.length > 1000)) return false;
     }
   }
@@ -88,8 +91,8 @@ function validateUserData(data) {
       if (w.ticker && w.ticker.length > 20) return false;
       if (w.ticker && !/^[A-Za-z0-9._-]{1,20}$/.test(w.ticker)) return false;
       if (w.name !== undefined && (typeof w.name !== "string" || w.name.length > 100)) return false;
-      if (w.targetPrice !== undefined && (typeof w.targetPrice !== "number" || !isFinite(w.targetPrice) || w.targetPrice < 0)) return false;
-      if (w.sellTarget !== undefined && (typeof w.sellTarget !== "number" || !isFinite(w.sellTarget) || w.sellTarget < 0)) return false;
+      if (w.targetPrice !== undefined && !okNum(w.targetPrice)) return false;
+      if (w.sellTarget !== undefined && !okNum(w.sellTarget)) return false;
       if (w.notes !== undefined && (typeof w.notes !== "string" || w.notes.length > 1000)) return false;
     }
   }
