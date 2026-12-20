@@ -311,6 +311,9 @@ function ladderAlertHtml(h, price, ladder, email) {
     + "<div style='font-family:Georgia,serif;font-size:30px;color:#f0ece4;margin-bottom:8px'>" + ticker + " is up " + pct(ladder.gainPct) + "</div>"
     + "<div style='color:#8a8278;font-size:15px;line-height:1.7;max-width:420px;margin:0 auto 16px'>" + name + " is now <b style='color:#c9a84c'>" + fp(price) + "</b> vs your avg cost of <b style='color:#f0ece4'>" + fp(h.avg) + "</b>. Consider scaling out in stages to lock in gains:</div>"
     + "<table style='margin:0 auto 22px;border-collapse:collapse;font-size:13px'>" + rungRows + "</table>"
+    + (ladder.nextRung && ladder.nextRungAwayPct !== null
+      ? "<div style='color:#8a8278;font-size:13px;margin:-8px auto 22px'>Next rung: <b style='color:#c9a84c'>+" + ladder.nextRung.pct + "%</b> at " + fp(ladder.nextRung.price) + " (" + ladder.nextRungAwayPct.toFixed(1) + "% away)</div>"
+      : "<div style='color:#8a8278;font-size:13px;margin:-8px auto 22px'>All ladder rungs reached.</div>")
     + "<a href='https://bullruniq.com/platform' style='display:inline-block;background:#c9a84c;color:#000;text-decoration:none;border-radius:4px;padding:14px 32px;font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase'>Review your position →</a>"
     + emailFooter(unsubUrl(email));
 }
@@ -332,7 +335,11 @@ function computeLadder(avg, qty, price, regime) {
     const ladderPrice = avg * (1 + pc / 100);
     return { pct: pc, price: ladderPrice, qty: qty * 0.25, hit: price >= ladderPrice };
   });
-  return { gainPct: gainPct, rungs: rungs, hits: rungs.filter(function (r) { return r.hit; }) };
+  const hits = rungs.filter(function (r) { return r.hit; });
+  // Next unhit rung + how far price must still rise to reach it — a clearer "what's next" signal.
+  const nextRung = rungs.find(function (r) { return !r.hit; }) || null;
+  const nextRungAwayPct = nextRung && price > 0 ? (nextRung.price / price - 1) * 100 : null;
+  return { gainPct: gainPct, rungs: rungs, hits: hits, nextRung: nextRung, nextRungAwayPct: nextRungAwayPct };
 }
 
 // Returns true only if price has dropped far enough below +20% to warrant resetting the ladder.
