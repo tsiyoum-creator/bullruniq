@@ -299,7 +299,7 @@ function concentrationAlertHtml(ticker, holdingValue, totalValue, pctOfPortfolio
 function ladderAlertHtml(h, price, ladder, email) {
   const name = esc(h.name || h.ticker);
   const ticker = esc(h.ticker);
-  const newRung = ladder.hits[ladder.hits.length - 1];
+  const sig = profitSignal(h.avg, price, h.tp, h.stop, ladder.regime);
   const rungRows = ladder.rungs.map(function (r) {
     const icon = r.hit ? "✅" : "⬜";
     return "<tr><td style='padding:6px 12px;color:" + (r.hit ? "#4ade80" : "#5c574e") + "'>" + icon + " +" + r.pct + "%</td>"
@@ -310,10 +310,11 @@ function ladderAlertHtml(h, price, ladder, email) {
     + "<div style='font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#4ade80;margin-bottom:10px'>📈 Profit ladder unlocked</div>"
     + "<div style='font-family:Georgia,serif;font-size:30px;color:#f0ece4;margin-bottom:8px'>" + ticker + " is up " + pct(ladder.gainPct) + "</div>"
     + "<div style='color:#8a8278;font-size:15px;line-height:1.7;max-width:420px;margin:0 auto 16px'>" + name + " is now <b style='color:#c9a84c'>" + fp(price) + "</b> vs your avg cost of <b style='color:#f0ece4'>" + fp(h.avg) + "</b>. Consider scaling out in stages to lock in gains:</div>"
-    + "<table style='margin:0 auto 22px;border-collapse:collapse;font-size:13px'>" + rungRows + "</table>"
+    + "<table style='margin:0 auto 14px;border-collapse:collapse;font-size:13px'>" + rungRows + "</table>"
+    + "<div style='color:#c9a84c;font-size:13px;margin-bottom:10px'>Signal: " + esc(sig.reason) + "</div>"
     + (ladder.nextRung && ladder.nextRungAwayPct !== null
-      ? "<div style='color:#8a8278;font-size:13px;margin:-8px auto 22px'>Next rung: <b style='color:#c9a84c'>+" + ladder.nextRung.pct + "%</b> at " + fp(ladder.nextRung.price) + " (" + ladder.nextRungAwayPct.toFixed(1) + "% away)</div>"
-      : "<div style='color:#8a8278;font-size:13px;margin:-8px auto 22px'>All ladder rungs reached.</div>")
+      ? "<div style='color:#8a8278;font-size:13px;margin:0 auto 22px'>Next rung: <b style='color:#c9a84c'>+" + ladder.nextRung.pct + "%</b> at " + fp(ladder.nextRung.price) + " (" + ladder.nextRungAwayPct.toFixed(1) + "% away)</div>"
+      : "<div style='color:#8a8278;font-size:13px;margin:0 auto 22px'>All ladder rungs reached.</div>")
     + "<a href='https://bullruniq.com/platform' style='display:inline-block;background:#c9a84c;color:#000;text-decoration:none;border-radius:4px;padding:14px 32px;font-size:13px;font-weight:600;letter-spacing:1px;text-transform:uppercase'>Review your position →</a>"
     + emailFooter(unsubUrl(email));
 }
@@ -339,7 +340,7 @@ function computeLadder(avg, qty, price, regime) {
   // Next unhit rung + how far price must still rise to reach it — a clearer "what's next" signal.
   const nextRung = rungs.find(function (r) { return !r.hit; }) || null;
   const nextRungAwayPct = nextRung && price > 0 ? (nextRung.price / price - 1) * 100 : null;
-  return { gainPct: gainPct, rungs: rungs, hits: hits, nextRung: nextRung, nextRungAwayPct: nextRungAwayPct };
+  return { gainPct: gainPct, regime: regime, rungs: rungs, hits: hits, nextRung: nextRung, nextRungAwayPct: nextRungAwayPct };
 }
 
 // Returns true only if price has dropped far enough below +20% to warrant resetting the ladder.
@@ -352,6 +353,23 @@ function shouldResetLadder(avg, price, prevHits) {
   return gainPct < 10;
 }
 
+// profitSignal turns a holding's numbers into one plain-language action so the
+// investor knows what to do, not just that a threshold was crossed.
+// Returns { action: "hold"|"approaching"|"trim"|"take-profit"|"exit-risk", reason, nextRungPrice }.
+function profitSignal(avg, price, tp, stop, regime) {
+  if (!(avg > 0) || !(price > 0)) return { action: "hold", reason: "Not enough data (need avg cost and a live price).", nextRungPrice: null };
+  const gainPct = (price - avg) / avg * 100;
+  const rungs = regimeLadderRungs(regime).map(function (pc) { return avg * (1 + pc / 100); });
+  const hits = rungs.filter(function (r) { return price >= r; }).length;
+  const next = hits < rungs.length ? rungs[hits] : null;
+  if (stop > 0 && price <= stop * 1.03 && price > stop) return { action: "exit-risk", reason: "Price is within 3% of your stop at " + fp(stop) + ".", nextRungPrice: next };
+  if (tp > 0 && price >= tp) return { action: "take-profit", reason: "Price reached your take-profit of " + fp(tp) + " (" + pct(gainPct) + " vs cost).", nextRungPrice: next };
+  if (hits > 0) return { action: "trim", reason: hits + " of " + rungs.length + " profit-ladder rungs hit — trim 25% per rung and let the rest run.", nextRungPrice: next };
+  if (tp > 0 && price >= tp * 0.9) return { action: "approaching", reason: "Within 10% of your take-profit at " + fp(tp) + ".", nextRungPrice: next };
+  return { action: "hold", reason: gainPct >= 0 ? "Up " + pct(gainPct) + " — no profit target reached yet." : "Below cost basis — no profit-taking signal.", nextRungPrice: next };
+}
+
+exports.profitSignal = profitSignal;
 exports.regimeLadderRungs = regimeLadderRungs;
 exports.computeLadder = computeLadder;
 exports.shouldResetLadder = shouldResetLadder;

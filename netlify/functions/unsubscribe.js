@@ -4,7 +4,7 @@
 // Links without a valid token are rejected (400) to prevent unauthenticated removal
 // of arbitrary subscribers by email guessing.
 
-const { esc, verifyUnsub, secretKey } = require("./_lib");
+const { esc, verifyUnsub, secretKey, isValidEmail } = require("./_lib");
 
 function page(msg) {
   return "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Unsubscribed — BullrunIQ</title></head>"
@@ -14,10 +14,6 @@ function page(msg) {
     + "<p style='color:#8a8278;font-size:15px;max-width:420px;margin:0 auto 28px;line-height:1.7'>" + esc(msg) + "</p>"
     + "<a href='https://bullruniq.com' style='display:inline-block;border:1px solid #2a2a2a;border-radius:4px;color:#8a8278;text-decoration:none;padding:12px 28px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase'>← bullruniq.com</a>"
     + "</body></html>";
-}
-
-function isValidEmail(s) {
-  return typeof s === "string" && s.length > 0 && s.length <= 200 && s.indexOf("@") > 0;
 }
 
 exports.handler = async function (event) {
