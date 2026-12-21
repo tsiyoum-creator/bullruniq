@@ -3435,6 +3435,67 @@ console.log("\n--- alerts: Dec 2 2026 CGMAP additions ---");
   assert(unique.size >= 275, "CGMAP has at least 275 entries after Dec 2 additions (found: " + unique.size + ")");
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// alerts: Dec 21 2026 CGMAP additions
+// ─────────────────────────────────────────────────────────────────────────────
+console.log("\n--- alerts: Dec 21 2026 CGMAP additions ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../netlify/functions/alerts.js"), "utf8");
+
+  const dec21Tokens = [
+    ["TBTC", "tbtc"], ["GLM", "golem"], ["BOBA", "boba-network"],
+    ["NFP", "nfprompt-token"], ["BTRST", "braintrust"], ["CTXC", "cortex"],
+    ["SYRUP", "syrup"], ["TAIKO", "taiko"],
+  ];
+  for (const [ticker, cgId] of dec21Tokens) {
+    assert(src.includes(ticker + ':"' + cgId + '"'), ticker + " (" + cgId + ") present in CGMAP");
+  }
+
+  // Verify no duplicate keys after Dec 21 additions
+  const entryRe = /\b([A-Z][A-Z0-9_]{1,9})\s*:\s*"[a-z0-9-]+"/g;
+  const keys = [];
+  let m;
+  while ((m = entryRe.exec(src)) !== null) keys.push(m[1]);
+  const dups = keys.filter(function(k, i) { return keys.indexOf(k) !== i; });
+  assert(dups.length === 0, "No duplicate CGMAP keys after Dec 21 additions (dupes: " + dups.join(", ") + ")");
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// macro: MACRO_TAGS no duplicate keys
+// ─────────────────────────────────────────────────────────────────────────────
+console.log("\n--- macro: MACRO_TAGS no duplicate keys ---");
+{
+  const fs = require("fs");
+  const path = require("path");
+  const src = fs.readFileSync(path.join(__dirname, "../macro.js"), "utf8");
+  const tagBlock = src.match(/var MACRO_TAGS\s*=\s*\{([\s\S]*?)\};/);
+  assert(tagBlock !== null, "MACRO_TAGS block found in macro.js");
+  if (tagBlock) {
+    const seen = {};
+    const dups = [];
+    tagBlock[1].split("\n").forEach(function(line) {
+      const m = line.match(/^\s+([A-Z][A-Z0-9_]{0,9})\s*:/);
+      if (m) {
+        const k = m[1];
+        if (seen[k]) dups.push(k);
+        seen[k] = true;
+      }
+    });
+    assert(dups.length === 0, "No duplicate MACRO_TAGS keys (found: " + dups.join(", ") + ")");
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// macro: asOf updated to 2026-12-21
+// ─────────────────────────────────────────────────────────────────────────────
+console.log("\n--- macro: asOf updated to 2026-12-21 ---");
+{
+  const macro = require("../macro.js");
+  assert(macro.MACRO_DATA.asOf >= "2026-12-21", "MACRO_DATA.asOf is 2026-12-21 or later (found: " + macro.MACRO_DATA.asOf + ")");
+}
+
 // Summary
 // ─────────────────────────────────────────────────────────────────────────────
 console.log("\n══════════════════════════════════════");

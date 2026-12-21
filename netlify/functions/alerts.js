@@ -142,6 +142,9 @@ const CGMAP = {
   IOST:"iostoken", WAVES:"waves",
   NANO:"nano", SC:"siacoin",
   ONG:"ontology-gas", ONT:"ontology",
+  // Dec 21 2026 additions — Bitcoin bridges, AI/DePIN, L2 infra, and legacy DeFi
+  TBTC:"tbtc", GLM:"golem", BOBA:"boba-network", NFP:"nfprompt-token",
+  BTRST:"braintrust", CTXC:"cortex", SYRUP:"syrup", TAIKO:"taiko",
 };
 
 const CG_UA = process.env.COINGECKO_API_KEY
@@ -355,14 +358,16 @@ function shouldResetLadder(avg, price, prevHits) {
 
 // profitSignal turns a holding's numbers into one plain-language action so the
 // investor knows what to do, not just that a threshold was crossed.
-// Returns { action: "hold"|"approaching"|"trim"|"take-profit"|"exit-risk", reason, nextRungPrice }.
+// Returns { action: "hold"|"approaching"|"trim"|"take-profit"|"exit-risk"|"stop-hit", reason, nextRungPrice }.
 function profitSignal(avg, price, tp, stop, regime) {
   if (!(avg > 0) || !(price > 0)) return { action: "hold", reason: "Not enough data (need avg cost and a live price).", nextRungPrice: null };
   const gainPct = (price - avg) / avg * 100;
   const rungs = regimeLadderRungs(regime).map(function (pc) { return avg * (1 + pc / 100); });
   const hits = rungs.filter(function (r) { return price >= r; }).length;
   const next = hits < rungs.length ? rungs[hits] : null;
-  if (stop > 0 && price <= stop * 1.03 && price > stop) return { action: "exit-risk", reason: "Price is within 3% of your stop at " + fp(stop) + ".", nextRungPrice: next };
+  // Stop already breached: the most urgent signal. Previously price <= stop fell through to hold/trim.
+  if (stop > 0 && price <= stop) return { action: "stop-hit", reason: "Price (" + fp(price) + ") is at or below your stop at " + fp(stop) + " — review the position now.", nextRungPrice: next };
+  if (stop > 0 && price <= stop * 1.03) return { action: "exit-risk", reason: "Price is within 3% of your stop at " + fp(stop) + ".", nextRungPrice: next };
   if (tp > 0 && price >= tp) return { action: "take-profit", reason: "Price reached your take-profit of " + fp(tp) + " (" + pct(gainPct) + " vs cost).", nextRungPrice: next };
   if (hits > 0) return { action: "trim", reason: hits + " of " + rungs.length + " profit-ladder rungs hit — trim 25% per rung and let the rest run.", nextRungPrice: next };
   if (tp > 0 && price >= tp * 0.9) return { action: "approaching", reason: "Within 10% of your take-profit at " + fp(tp) + ".", nextRungPrice: next };
