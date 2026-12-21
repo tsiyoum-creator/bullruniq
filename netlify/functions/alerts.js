@@ -142,6 +142,9 @@ const CGMAP = {
   IOST:"iostoken", WAVES:"waves",
   NANO:"nano", SC:"siacoin",
   ONG:"ontology-gas", ONT:"ontology",
+  // Dec 21 2026 additions — Bitcoin bridges, AI/DePIN, L2 infra, and legacy DeFi
+  TBTC:"tbtc", GLM:"golem", BOBA:"boba-network", NFP:"nfprompt-token",
+  BTRST:"braintrust", CTXC:"cortex", SYRUP:"syrup", TAIKO:"taiko",
 };
 
 const CG_UA = process.env.COINGECKO_API_KEY

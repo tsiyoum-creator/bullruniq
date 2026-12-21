@@ -17,7 +17,7 @@
    Every figure carries asOf + src. null means NO DATA — never guess.
    ================================================================ */
 var MACRO_DATA = {
-  asOf: "2026-12-20",
+  asOf: "2026-12-21",
 
   current: {
     regime: "longend",
@@ -219,11 +219,7 @@ var MACRO_TAGS = {
   ROSE:{r:"liquidity",f:null,b:null,  w:"Oasis Network. Confidential smart contracts. Privacy-preserving DeFi and AI data narrative; niche but defensible positioning."},
   KAVA:{r:"liquidity",f:null,b:null,  w:"Kava. DeFi lending chain bridging EVM and Cosmos. Revenue is borrowing-demand driven; benefits from liquidity expansion."},
   // DEX and perps infrastructure
-  LRC:{r:"liquidity",f:null,b:null,   w:"Loopring. ZK rollup DEX on Ethereum. Volume-driven fee revenue; performs in liquidity expansion when on-chain trading is elevated."},
-  GMX:{r:"liquidity",f:null,b:null,   w:"GMX. Perpetuals DEX on Arbitrum and Avalanche. Fee revenue rises directly with derivatives trading volume in risk-on regimes."},
-  DYDX:{r:"liquidity",f:null,b:null,  w:"dYdX. Perpetuals DEX on its own Cosmos chain. High-volume derivatives venue; revenue is a direct function of market activity."},
-  // Bitcoin Layer 2
-  STX:{r:"liquidity",f:null,b:null,   w:"Stacks. Bitcoin L2 for smart contracts and DeFi. Rides BTC narrative; Nakamoto upgrade expands throughput and sBTC peg utility."}
+  LRC:{r:"liquidity",f:null,b:null,   w:"Loopring. ZK rollup DEX on Ethereum. Volume-driven fee revenue; performs in liquidity expansion when on-chain trading is elevated."}
 };
 var MTAGK='briq-macrotags';
 var macroTags={};
