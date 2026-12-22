@@ -1820,10 +1820,9 @@ console.log("\n--- macro: catalysts pruned of past events ---");
   // Upcoming catalysts should still exist
   const dec9 = catalysts.find(function (c) { return c.d === "2026-12-09"; });
   assert(!!dec9, "Dec 9 FOMC dot plot still in catalysts");
-  // asOf should be updated to today or yesterday (daily improvement agent runs next day)
+  // asOf must be recent (bounded staleness) and never in the future
   const _today1 = new Date().toISOString().slice(0, 10);
-  const _yesterday1 = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  assert(macro.MACRO_DATA.asOf === _today1 || macro.MACRO_DATA.asOf === _yesterday1, "MACRO_DATA.asOf updated to today or yesterday (" + _today1 + " or " + _yesterday1 + ")");
+  assert(macro.MACRO_DATA.asOf <= _today1 && macro.macroDataAge() <= 7, "MACRO_DATA.asOf is recent (<= 7 days) and not in the future");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1962,10 +1961,10 @@ console.log("\n--- macro: asOf is today ---");
 {
   const { MACRO_DATA, macroDataAge } = require("../macro.js");
   const age = macroDataAge();
-  assert(age <= 1, "macroDataAge() returns 0 or 1 — data updated today or yesterday");
-  const _today2 = new Date().toISOString().slice(0, 10);
-  const _yesterday2 = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  assert(MACRO_DATA.asOf === _today2 || MACRO_DATA.asOf === _yesterday2, "MACRO_DATA.asOf is today or yesterday (" + _today2 + " or " + _yesterday2 + ")");
+  // Bounded staleness, not an exact-date match: demanding asOf == today/yesterday
+  // pressures automation to bump the date without re-verifying the figures.
+  assert(age <= 7, "macroDataAge() <= 7 days — macro data not stale (age " + age + ")");
+  assert(MACRO_DATA.asOf <= new Date().toISOString().slice(0, 10), "MACRO_DATA.asOf is not in the future");
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
