@@ -15,6 +15,9 @@ assert(ps(100, 116, 0, 0, "longend").action === "trim", "longend regime rungs ti
 assert(ps(100, 150, 140).action === "take-profit", "price >= tp -> take-profit");
 assert(ps(100, 95, 140, 94).action === "exit-risk", "within 3% of stop -> exit-risk");
 assert(ps(100, 115, 125).action === "approaching", "within 10% of tp -> approaching");
+assert(ps(100, 90, 140, 94).action === "exit-risk" && /breached/.test(ps(100, 90, 140, 94).reason), "price below stop -> exit-risk (stop breached)");
+assert(ps(100, 94, 140, 94).action === "exit-risk", "price exactly at stop -> exit-risk");
+assert(ps(100, 126, 0, 120, "liquidity").action === "trim", "stop far below price does not block trim");
 assert(Math.abs(ps(100, 110, 0, 0, "liquidity").nextRungPrice - 125) < 1e-9, "next rung price reported");
 
 console.log("\n--- sync validateUserData bounds ---");
