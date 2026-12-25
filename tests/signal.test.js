@@ -14,6 +14,9 @@ assert(ps(100, 126, 0, 0, "liquidity").action === "trim", "+26% hits first rung 
 assert(ps(100, 116, 0, 0, "longend").action === "trim", "longend regime rungs tighter (+15%)");
 assert(ps(100, 150, 140).action === "take-profit", "price >= tp -> take-profit");
 assert(ps(100, 95, 140, 94).action === "exit-risk", "within 3% of stop -> exit-risk");
+assert(ps(100, 90, 0, 92).action === "exit-risk", "price below stop -> exit-risk (stop breached)");
+assert(/breached/.test(ps(100, 92, 0, 92).reason), "price equal to stop reports breach");
+assert(ps(100, 130, 0, 0, "liquidity").action === "trim" && ps(100, 130, 0, 0, "liquidity").nextRungPrice > 130, "trim reports a next rung above price");
 assert(ps(100, 115, 125).action === "approaching", "within 10% of tp -> approaching");
 assert(Math.abs(ps(100, 110, 0, 0, "liquidity").nextRungPrice - 125) < 1e-9, "next rung price reported");
 
