@@ -55,8 +55,15 @@ function stripServerFlags(data) {
   return out;
 }
 
+// Ticker must be a well-formed string when present. The old `h.ticker && ...` checks let
+// falsy non-strings (0, false) through; only an absent ticker (undefined) is allowed.
+function okTicker(t) {
+  return t === undefined || (typeof t === "string" && /^[A-Za-z0-9._-]{1,20}$/.test(t));
+}
+
 function validateUserData(data) {
   if (!data || typeof data !== "object" || Array.isArray(data)) return false;
+  if (data.port !== undefined && (!data.port || typeof data.port !== "object" || Array.isArray(data.port))) return false;
   // Validate cash fields
   if (data.cash !== undefined) {
     if (typeof data.cash !== "number" || !isFinite(data.cash) || data.cash < 0 || data.cash > 1e9) return false;
@@ -70,9 +77,7 @@ function validateUserData(data) {
     if (data.port.crypto.length > 200) return false;
     for (const h of data.port.crypto) {
       if (!h || typeof h !== "object") return false;
-      if (h.ticker && typeof h.ticker !== "string") return false;
-      if (h.ticker && h.ticker.length > 20) return false;
-      if (h.ticker && !/^[A-Za-z0-9._-]{1,20}$/.test(h.ticker)) return false;
+      if (!okTicker(h.ticker)) return false;
       if (h.name !== undefined && (typeof h.name !== "string" || h.name.length > 100)) return false;
       if (h.qty !== undefined && !okNum(h.qty)) return false;
       if (h.avg !== undefined && !okNum(h.avg)) return false;
@@ -87,9 +92,7 @@ function validateUserData(data) {
     if (data.wl.length > 100) return false;
     for (const w of data.wl) {
       if (!w || typeof w !== "object") return false;
-      if (w.ticker && typeof w.ticker !== "string") return false;
-      if (w.ticker && w.ticker.length > 20) return false;
-      if (w.ticker && !/^[A-Za-z0-9._-]{1,20}$/.test(w.ticker)) return false;
+      if (!okTicker(w.ticker)) return false;
       if (w.name !== undefined && (typeof w.name !== "string" || w.name.length > 100)) return false;
       if (w.targetPrice !== undefined && !okNum(w.targetPrice)) return false;
       if (w.sellTarget !== undefined && !okNum(w.sellTarget)) return false;
