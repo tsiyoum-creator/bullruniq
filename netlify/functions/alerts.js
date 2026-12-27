@@ -362,9 +362,13 @@ function profitSignal(avg, price, tp, stop, regime) {
   const rungs = regimeLadderRungs(regime).map(function (pc) { return avg * (1 + pc / 100); });
   const hits = rungs.filter(function (r) { return price >= r; }).length;
   const next = hits < rungs.length ? rungs[hits] : null;
-  if (stop > 0 && price <= stop * 1.03 && price > stop) return { action: "exit-risk", reason: "Price is within 3% of your stop at " + fp(stop) + ".", nextRungPrice: next };
+  // A breached stop is the most urgent state (previously fell through to "hold").
+  if (stop > 0 && price <= stop) return { action: "exit-risk", reason: "Price is at or below your stop of " + fp(stop) + " — stop breached, review the position now.", nextRungPrice: next, suggestedTrimPct: 0 };
+  if (stop > 0 && price <= stop * 1.03) return { action: "exit-risk", reason: "Price is within 3% of your stop at " + fp(stop) + ".", nextRungPrice: next, suggestedTrimPct: 0 };
   if (tp > 0 && price >= tp) return { action: "take-profit", reason: "Price reached your take-profit of " + fp(tp) + " (" + pct(gainPct) + " vs cost).", nextRungPrice: next };
-  if (hits > 0) return { action: "trim", reason: hits + " of " + rungs.length + " profit-ladder rungs hit — trim 25% per rung and let the rest run.", nextRungPrice: next };
+  // Cumulative share of the original position the ladder says to have sold by now (25% per rung).
+  const trimPct = hits * 25;
+  if (hits > 0) return { action: "trim", reason: hits + " of " + rungs.length + " profit-ladder rungs hit — by now ~" + trimPct + "% of the position should be sold; let the rest run.", nextRungPrice: next, suggestedTrimPct: trimPct };
   if (tp > 0 && price >= tp * 0.9) return { action: "approaching", reason: "Within 10% of your take-profit at " + fp(tp) + ".", nextRungPrice: next };
   return { action: "hold", reason: gainPct >= 0 ? "Up " + pct(gainPct) + " — no profit target reached yet." : "Below cost basis — no profit-taking signal.", nextRungPrice: next };
 }

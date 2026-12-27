@@ -4,18 +4,26 @@ const crypto = require("crypto");
 
 function verifyStripe(rawBody, sigHeader, secret) {
   if (!sigHeader || !secret) return false;
-  const parts = {};
+  // Stripe may send several v1 signatures (e.g. during webhook-secret rotation);
+  // a valid match against ANY of them is enough, so collect them all.
+  let t = null;
+  const v1 = [];
   String(sigHeader).split(",").forEach(function (kv) {
     const i = kv.indexOf("=");
-    if (i > 0) parts[kv.slice(0, i).trim()] = kv.slice(i + 1).trim();
+    if (i <= 0) return;
+    const k = kv.slice(0, i).trim(), v = kv.slice(i + 1).trim();
+    if (k === "t") t = v;
+    else if (k === "v1") v1.push(v);
   });
-  if (!parts.t || !parts.v1) return false;
-  const signed = parts.t + "." + rawBody;
-  const expected = crypto.createHmac("sha256", secret).update(signed, "utf8").digest("hex");
-  try {
-    if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(parts.v1))) return false;
-  } catch (e) { return false; }
-  const age = Math.abs(Math.floor(Date.now() / 1000) - parseInt(parts.t, 10));
+  if (!t || !v1.length) return false;
+  const expected = Buffer.from(crypto.createHmac("sha256", secret).update(t + "." + rawBody, "utf8").digest("hex"));
+  let match = false;
+  for (const sig of v1) {
+    const b = Buffer.from(sig);
+    if (b.length === expected.length && crypto.timingSafeEqual(expected, b)) match = true;
+  }
+  if (!match) return false;
+  const age = Math.abs(Math.floor(Date.now() / 1000) - parseInt(t, 10));
   return age <= 300;
 }
 
@@ -71,7 +79,8 @@ exports.handler = async function (event) {
           tier: (["pro", "elite", "advisor"].includes(obj.metadata && obj.metadata.tier) ? obj.metadata.tier : null) || existing.tier || "pro",
           customer: cid || existing.customer,
           subscription: obj.subscription || existing.subscription,
-          status: "active",
+          // Delayed-payment methods report "unpaid" here; don't grant access until invoice.paid.
+          status: obj.payment_status === "unpaid" ? "incomplete" : "active",
           updatedAt: new Date().toISOString(),
         });
         await customers.setJSON(email, updated);
