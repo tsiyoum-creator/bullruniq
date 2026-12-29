@@ -1,0 +1,38 @@
+// Unit tests for the private Agents tab. Run with: node tests/agents.test.js
+const assert = require("assert"), crypto = require("crypto");
+const mem = new Map();
+const store = { get: async (k) => (mem.has(k) ? JSON.parse(mem.get(k)) : null), setJSON: async (k, v) => { mem.set(k, JSON.stringify(v)); }, delete: async (k) => { mem.delete(k); } };
+const Module = require("module"), load = Module._load;
+Module._load = function (n, ...r) { return n === "@netlify/blobs" ? { connectLambda() {}, getStore: () => store } : load.call(this, n, ...r); };
+const pair = crypto.generateKeyPairSync("ed25519");
+process.env.AGENTS_PUBLIC_KEY = pair.publicKey.export({ type: "spki", format: "der" }).toString("base64");
+const { handler } = require("../netlify/functions/agents.js");
+const post = (b, ip) => handler({ httpMethod: "POST", headers: { "x-nf-client-connection-ip": ip || "1" }, body: JSON.stringify(b) });
+const get = (t) => handler({ httpMethod: "GET", headers: t ? { authorization: "Bearer " + t } : {} });
+const signed = (o, key) => { const body = JSON.stringify(o); return { action: "publish", body, sig: crypto.sign(null, Buffer.from(body), key || pair.privateKey).toString("base64") }; };
+const update = (at, asof) => ({ for: "bullruniq-agents", at, data: { asof, coins: [] } });
+(async () => {
+  delete process.env.AGENTS_PASSWORD;
+  assert.equal((await post({ action: "unlock", password: "" })).statusCode, 503, "no password set: stays shut");
+  assert.equal((await get("x")).statusCode, 503);
+  process.env.AGENTS_PASSWORD = "short"; assert.equal((await post({ action: "unlock", password: "short" })).statusCode, 503, "short password refused");
+  process.env.AGENTS_PASSWORD = "correct horse battery";
+  assert.equal((await get()).statusCode, 401);
+  assert.equal((await post({ action: "unlock", password: "wrong" })).statusCode, 401);
+  const tok = JSON.parse((await post({ action: "unlock", password: "correct horse battery" })).body).token;
+  assert.equal((await get(tok)).statusCode, 404, "unlocked but no data yet");
+  const at = Date.now();
+  assert.equal((await post(signed(update(at, "d1")))).statusCode, 200);
+  assert.equal(JSON.parse((await get(tok)).body).asof, "d1");
+  assert.equal((await post(signed(update(at, "d1")))).statusCode, 409, "replay refused");
+  assert.equal((await post(signed(update(at + 5, "x"), crypto.generateKeyPairSync("ed25519").privateKey))).statusCode, 401, "wrong key");
+  const s = signed(update(at + 5, "x")); s.body = s.body.replace('"x"', '"y"'); assert.equal((await post(s)).statusCode, 401, "changed after signing");
+  assert.equal((await post(signed(update(at - 36e5, "x")))).statusCode, 400, "old update refused");
+  assert.equal((await post({ action: "publish" })).statusCode, 401);
+  const far = String(Date.now() + 9e10); assert.equal((await get(far + "." + tok.split(".")[1])).statusCode, 401, "forged expiry");
+  for (let i = 0; i < 8; i++) await post({ action: "unlock", password: "no" }, "9");
+  assert.equal((await post({ action: "unlock", password: "correct horse battery" }, "9")).statusCode, 429, "locked out after 8 tries");
+  assert.equal((await post({ action: "unlock", password: "correct horse battery" }, "2")).statusCode, 200, "other visitors unaffected");
+  process.env.AGENTS_PASSWORD = "a different password"; assert.equal((await get(tok)).statusCode, 401, "new password signs devices out");
+  console.log("agents.test.js: all passed");
+})().catch((e) => { console.error(e); process.exit(1); });
