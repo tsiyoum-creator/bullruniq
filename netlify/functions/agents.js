@@ -1,33 +1,37 @@
 // BullrunIQ — private Agents tab.
+//   POST {action:"setup", body, sig, password}        → creates or replaces the password, returns { token }
 //   POST {action:"unlock", password}                  → { token } valid 30 days
 //   GET  (Authorization: Bearer <token>)              → the latest agent data
-//   POST {action:"publish", body, sig}                → nightly update, signed with the owner's private key
-// The password is the AGENTS_PASSWORD env var (12+ characters). Changing it signs every device out.
-// The data lives in Blobs, never in this public repo. Uploads need no server secret: only the
-// public half of the signing key is stored here.
+//   POST {action:"publish", body, sig}                → nightly update
+// Setup links and updates are signed on the owner's computer; only the public half of that key is here.
+// The password is kept as a salted scrypt hash in Blobs, next to the data, never in this public repo.
+// Replacing the password signs every device out. Blobs reads can lag about a minute behind writes.
 const crypto = require("crypto");
 const { json } = require("./_lib");
 
 const PUBLIC_KEY = process.env.AGENTS_PUBLIC_KEY || "MCowBQYDK2VwAyEA/j1SkSNJwzmR8AiXRoVGYIs/iUdoeQYNEe6XzWuoBQU="; // base64 SPKI, Ed25519
 const MAX_BYTES = 1024 * 1024;
-const DAY = 864e5, WINDOW = 15 * 60000, MAX_TRIES = 8, MAX_SKEW = 10 * 60000;
+const HOUR = 36e5, DAY = 864e5, WINDOW = 15 * 60000, MAX_TRIES = 8, MAX_SKEW = 10 * 60000;
 const HEAD = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const reply = (code, obj, extra) => json(code, obj, Object.assign({}, HEAD, extra));
 
-function password() {
-  const p = process.env.AGENTS_PASSWORD || "";
-  return p.length >= 12 ? p : null;
+const scrypt = (pw, salt) => new Promise((ok, no) => crypto.scrypt(String(pw).normalize("NFKC"), salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, k) => (e ? no(e) : ok(k.toString("base64")))));
+const tokenKey = (rec) => crypto.createHash("sha256").update("agents-token:" + rec.hash).digest();
+function signedByOwner(p) {
+  try {
+    const key = crypto.createPublicKey({ key: Buffer.from(PUBLIC_KEY, "base64"), format: "der", type: "spki" });
+    return typeof p.body === "string" && crypto.verify(null, Buffer.from(p.body), key, Buffer.from(String(p.sig || ""), "base64"));
+  } catch (e) { return false; }
 }
-const tokenKey = () => crypto.createHash("sha256").update("agents-token:" + password()).digest();
 const same = (a, b) => {
   const h = (x) => crypto.createHash("sha256").update(String(x)).digest();
   return crypto.timingSafeEqual(h(a), h(b));
 };
-const mac = (s) => crypto.createHmac("sha256", tokenKey()).update(s).digest("base64url");
-function signToken(now) { const e = String(now + 30 * DAY); return e + "." + mac(e); }
-function validToken(tok, now) {
+const mac = (s, rec) => crypto.createHmac("sha256", tokenKey(rec)).update(s).digest("base64url");
+function signToken(now, rec) { const e = String(now + 30 * DAY); return e + "." + mac(e, rec); }
+function validToken(tok, now, rec) {
   const m = /^(\d{13})\.([\w-]+)$/.exec(tok || "");
-  return !!m && same(mac(m[1]), m[2]) && Number(m[1]) > now;
+  return !!m && same(mac(m[1], rec), m[2]) && Number(m[1]) > now;
 }
 
 exports.handler = async function (event) {
@@ -39,8 +43,9 @@ exports.handler = async function (event) {
 
   try {
     if (event.httpMethod === "GET") {
-      if (!password()) return reply(503, { error: "The password isn't set up yet." });
-      if (!validToken((h.authorization || h.Authorization || "").replace(/^Bearer\s+/i, "").trim(), now)) return reply(401, { error: "Locked." });
+      const pass = await store.get("password", { type: "json" });
+      if (!pass) return reply(503, { error: "No password has been created yet." });
+      if (!validToken((h.authorization || h.Authorization || "").replace(/^Bearer\s+/i, "").trim(), now, pass)) return reply(401, { error: "Locked." });
       const rec = await store.get("latest", { type: "json" });
       return rec ? reply(200, rec.data) : reply(404, { error: "No update has arrived yet." });
     }
@@ -49,29 +54,36 @@ exports.handler = async function (event) {
     let p;
     try { p = JSON.parse(event.body || "{}") || {}; } catch (e) { return reply(400, { error: "Bad JSON" }); }
 
+    if (p.action === "setup") {
+      if (!signedByOwner(p)) return reply(401, { error: "This setup link isn't valid. Ask for a new one." });
+      const b = JSON.parse(p.body);
+      if (b.for !== "bullruniq-agents-setup" || !(b.at <= now + MAX_SKEW) || !(now - b.at < HOUR)) return reply(400, { error: "This setup link has expired. Ask for a new one." });
+      const old = await store.get("password", { type: "json" });
+      if (old && old.link >= b.at) return reply(409, { error: "This setup link was already used. Ask for a new one." });
+      if (typeof p.password !== "string" || p.password.length < 12 || p.password.length > 200) return reply(400, { error: "Use at least 12 characters." });
+      const salt = crypto.randomBytes(16).toString("base64"), rec = { salt, hash: await scrypt(p.password, salt), link: b.at };
+      await store.setJSON("password", rec);
+      return reply(200, { token: signToken(now, rec) });
+    }
+
     if (p.action === "unlock") {
-      if (!password()) return reply(503, { error: "The password isn't set up yet." });
+      const pass = await store.get("password", { type: "json" });
+      if (!pass) return reply(503, { error: "No password has been created yet." });
       const ip = h["x-nf-client-connection-ip"] || "unknown";
       const id = "tries:" + crypto.createHash("sha256").update(ip).digest("hex").slice(0, 32);
       let t = await store.get(id, { type: "json" });
       if (!t || now > t.until) t = { n: 0, until: now + WINDOW };
       if (t.n >= MAX_TRIES) return reply(429, { error: "Too many tries. Wait 15 minutes." }, { "Retry-After": "900" });
-      if (!same(p.password || "", password())) {
+      if (String(p.password || "").length > 200 || !same(await scrypt(p.password || "", pass.salt), pass.hash)) {
         t.n++; await store.setJSON(id, t);
         return reply(401, { error: "That password didn't work." });
       }
       await store.delete(id);
-      return reply(200, { token: signToken(now) });
+      return reply(200, { token: signToken(now, pass) });
     }
 
     if (p.action === "publish") {
-      if (!PUBLIC_KEY) return reply(503, { error: "Uploads aren't set up yet." });
-      let ok = false;
-      try {
-        const key = crypto.createPublicKey({ key: Buffer.from(PUBLIC_KEY, "base64"), format: "der", type: "spki" });
-        ok = typeof p.body === "string" && crypto.verify(null, Buffer.from(p.body), key, Buffer.from(String(p.sig || ""), "base64"));
-      } catch (e) {}
-      if (!ok) return reply(401, { error: "Bad signature" });
+      if (!signedByOwner(p)) return reply(401, { error: "Bad signature" });
       const b = JSON.parse(p.body);
       if (b.for !== "bullruniq-agents" || !(Math.abs(now - b.at) < MAX_SKEW) || !b.data || !Array.isArray(b.data.coins)) return reply(400, { error: "Bad update" });
       const old = await store.get("latest", { type: "json" });
