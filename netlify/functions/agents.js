@@ -8,7 +8,7 @@
 const crypto = require("crypto");
 const { json } = require("./_lib");
 
-const PUBLIC_KEY = process.env.AGENTS_PUBLIC_KEY || ""; // base64 SPKI, Ed25519
+const PUBLIC_KEY = process.env.AGENTS_PUBLIC_KEY || "MCowBQYDK2VwAyEA/j1SkSNJwzmR8AiXRoVGYIs/iUdoeQYNEe6XzWuoBQU="; // base64 SPKI, Ed25519
 const MAX_BYTES = 1024 * 1024;
 const DAY = 864e5, WINDOW = 15 * 60000, MAX_TRIES = 8, MAX_SKEW = 10 * 60000;
 const HEAD = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
