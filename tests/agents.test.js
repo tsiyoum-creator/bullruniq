@@ -12,11 +12,21 @@ const get = (t) => handler({ httpMethod: "GET", headers: t ? { authorization: "B
 const signed = (o, key) => { const body = JSON.stringify(o); return { action: "publish", body, sig: crypto.sign(null, Buffer.from(body), key || pair.privateKey).toString("base64") }; };
 const update = (at, asof) => ({ for: "bullruniq-agents", at, data: { asof, coins: [] } });
 (async () => {
-  delete process.env.AGENTS_PASSWORD;
-  assert.equal((await post({ action: "unlock", password: "" })).statusCode, 503, "no password set: stays shut");
+  assert.equal((await post({ action: "unlock", password: "" })).statusCode, 503, "no password yet: stays shut");
   assert.equal((await get("x")).statusCode, 503);
-  process.env.AGENTS_PASSWORD = "short"; assert.equal((await post({ action: "unlock", password: "short" })).statusCode, 503, "short password refused");
-  process.env.AGENTS_PASSWORD = "correct horse battery";
+  const t0 = Date.now(), link = (at, key, kind) => { const s = signed({ for: kind || "bullruniq-agents-setup", at }, key); return { action: "setup", body: s.body, sig: s.sig }; };
+  const setup = async (l, password) => post(Object.assign({}, l, { password }));
+  assert.equal((await setup({ action: "setup" }, "correct horse battery")).statusCode, 401, "no link");
+  assert.equal((await setup(link(t0, crypto.generateKeyPairSync("ed25519").privateKey), "correct horse battery")).statusCode, 401, "someone else's link");
+  assert.equal((await setup(link(t0, null, "bullruniq-agents"), "correct horse battery")).statusCode, 400, "an update can't be used as a setup link");
+  assert.equal((await setup(link(t0 - 37e5), "correct horse battery")).statusCode, 400, "expired link");
+  assert.equal((await setup(link(t0 + 36e5), "correct horse battery")).statusCode, 400, "link from the future");
+  assert.equal((await setup(link(t0), "short")).statusCode, 400, "short password refused");
+  assert.equal(mem.has("password"), false);
+  const first = await setup(link(t0), "correct horse battery"); assert.equal(first.statusCode, 200);
+  assert.equal((await get(JSON.parse(first.body).token)).statusCode, 404, "setup unlocks straight away");
+  assert.equal((await setup(link(t0), "attacker password")).statusCode, 409, "link works once");
+  assert.ok(!mem.get("password").includes("correct horse"), "password never stored in the clear");
   assert.equal((await get()).statusCode, 401);
   assert.equal((await post({ action: "unlock", password: "wrong" })).statusCode, 401);
   const tok = JSON.parse((await post({ action: "unlock", password: "correct horse battery" })).body).token;
@@ -33,6 +43,6 @@ const update = (at, asof) => ({ for: "bullruniq-agents", at, data: { asof, coins
   for (let i = 0; i < 8; i++) await post({ action: "unlock", password: "no" }, "9");
   assert.equal((await post({ action: "unlock", password: "correct horse battery" }, "9")).statusCode, 429, "locked out after 8 tries");
   assert.equal((await post({ action: "unlock", password: "correct horse battery" }, "2")).statusCode, 200, "other visitors unaffected");
-  process.env.AGENTS_PASSWORD = "a different password"; assert.equal((await get(tok)).statusCode, 401, "new password signs devices out");
+  assert.equal((await setup(link(t0 + 1), "a different password")).statusCode, 200); assert.equal((await get(tok)).statusCode, 401, "new password signs devices out");
   console.log("agents.test.js: all passed");
 })().catch((e) => { console.error(e); process.exit(1); });
