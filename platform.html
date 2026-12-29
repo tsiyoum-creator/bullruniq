@@ -1057,6 +1057,8 @@ var NAV_GROUPS=[
   {id:'goals',label:'Goals',views:['goal']},
   {id:'more',label:'More',views:['pro','cfg']}
 ];
+// Private Agents tab: only appears on a device that has unlocked /agents
+try{if(localStorage.getItem('briq-agents-tab')==='1')NAV_GROUPS.splice(1,0,{id:'agents',label:'Agents',views:['agents']});}catch(e){}
 // Thin line icons (Robinhood-flat) — stroke follows text color
 function _icon(id,sz){
   var paths={
@@ -1064,12 +1066,13 @@ function _icon(id,sz){
     invest:'<path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M21 20H3"/>',
     ai:'<rect x="5" y="7.5" width="14" height="11" rx="3"/><path d="M12 7.5V4.5"/><circle cx="12" cy="3.5" r="1"/><circle cx="9.5" cy="12.5" r="0.6" fill="currentColor"/><circle cx="14.5" cy="12.5" r="0.6" fill="currentColor"/>',
     goals:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/>',
+    agents:'<path d="M3 8c3-5 6 5 9 0s6-3 9-1"/><path d="M3 13c3-4 6 4 9 0s6-2 9 0"/><path d="M3 18c3-3 6 2 9-1s6 0 9 2"/>',
     macro:'<path d="M3 17.5 8.5 11l4 3.5L21 5.5"/><path d="M15.5 5.5H21v5.5"/><path d="M3 20.5h18"/>',
     more:'<circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>'
   };
   return '<svg viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px">'+(paths[id]||'')+'</svg>';
 }
-var VIEW_LABELS={dash:'Home',plan:'Today\'s Plan',port:'My Holdings',watch:'Watchlist',alloc:'Balance & Risk',connect:'Add Accounts',import:'Import File',
+var VIEW_LABELS={dash:'Home',agents:'Agents',plan:'Today\'s Plan',port:'My Holdings',watch:'Watchlist',alloc:'Balance & Risk',connect:'Add Accounts',import:'Import File',
   opps:'Buy / Sell Signals',chat:'Ask AI',council:'Deep Analysis',lt:'Long-Term Picks',chart:'Charts',record:'Track Record',
   goal:'My Goal',pro:'Upgrade',cfg:'Settings',
   expo:'What You\'re Betting On',regime:'Market Regime',flows:'Capital Flows'};
@@ -1937,6 +1940,8 @@ function render(){
   updateCreditChip();
   renderNav();
   var m=document.getElementById('main');
+  // Prices re-render the app every few seconds: keep the Agents page instead of reloading it
+  if(tab==='agents'){if(!document.getElementById('agentsFrame'))m.innerHTML='<iframe id="agentsFrame" src="/agents" title="Agents" style="display:block;width:100%;height:calc(100dvh - 150px);min-height:520px;border:0;border-radius:6px;background:#0b0b0d"></iframe>';return;}
   if(tab==='dash'){m.innerHTML=rDash();setTimeout(initDashChart,50);}
   else if(tab==='plan')m.innerHTML=rPlan();
   else if(tab==='port')m.innerHTML=rPort();
