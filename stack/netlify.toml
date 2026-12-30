@@ -1,0 +1,44 @@
+# Contractor Growth Stack offer pages: deploy as its own Netlify site with
+# Base directory = "stack" (see README.md). Static only, no functions.
+[build]
+  publish = "."
+
+[[redirects]]
+  from = "/revive"
+  to = "/revive.html"
+  status = 200
+[[redirects]]
+  from = "/reviewrise"
+  to = "/reviewrise.html"
+  status = 200
+[[redirects]]
+  from = "/certchase"
+  to = "/certchase.html"
+  status = 200
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy.html"
+  status = 200
+[[redirects]]
+  from = "/terms"
+  to = "/terms.html"
+  status = 200
+[[redirects]]
+  from = "/LAUNCH_KIT.md"
+  to = "/"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/README.md"
+  to = "/"
+  status = 404
+  force = true
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains; preload"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
