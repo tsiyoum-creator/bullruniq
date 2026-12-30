@@ -61,6 +61,11 @@
   to = "/contact.html"
   status = 200
 
+[[redirects]]
+  from = "/money"
+  to = "/money.html"
+  status = 200
+
 # ── Service worker must never be cached (updates propagate fast) ──
 [[headers]]
   for = "/sw.js"
