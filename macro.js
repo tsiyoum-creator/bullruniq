@@ -17,13 +17,13 @@
    Every figure carries asOf + src. null means NO DATA — never guess.
    ================================================================ */
 var MACRO_DATA = {
-  asOf: "2026-12-20",
+  asOf: "2026-12-30",
 
   current: {
     regime: "longend",
     confidence: 82,
-    summary: "The Fed raised rates on Dec 9: +25bp to 4.00–4.25%, a unanimous 12–0 vote and the second hike of 2026. The median 2027 dot rose to 4.6% (from 4.1% in September), above the 4.5% line this dashboard uses to foreclose the liquidity case. Since the decision the 30-year has held above 5.25% (5.37% on Dec 18), the 10-year is 4.98% and the 2-year 4.81%. The dollar index is near 106, above the 105 level in the dollar-squeeze entry rule. Bitcoin has fallen from about $62k on Nov 20 to about $46k, and total stablecoin supply ($279bn) has slipped below the $280bn falsifier. The regime label stays long-end disorder because its entry rule still holds, but the dollar and stablecoin readings mean the dollar-squeeze and deflation cases need watching. Next scheduled catalyst: FOMC on Jan 26–27, 2027.",
-    forBook: "The Dec 9 hike and a 4.6% 2027 median dot removed the near-term path to Fed easing that the liquidity case needed. By this dashboard's own regime rules, that environment punishes long duration, levered risk, high-multiple equity and crypto, and favours cash, T-bills and short duration. Bitcoin is down roughly a quarter since late November and the dollar index is above 106, so check position sizes and stops on crypto holdings against the regime caps rather than adding leverage. Nothing here is a forecast: the figures are dated and sourced in the indicators list."
+    summary: "The Fed raised rates on Dec 9: +25bp to 4.00–4.25%, a unanimous 12–0 vote and the second hike of 2026. The median 2027 dot rose to 4.6% (from 4.1% in September), above the 4.5% line this dashboard uses to foreclose the liquidity case. Apart from a two-day dip to 5.24% on Dec 14–15, the 30-year has stayed above 5.25% since the decision (5.44% on Dec 28), the 10-year has moved above 5% (5.04%) and the 2-year is 4.85%. The dollar index is near 106.8, above the 105 level in the dollar-squeeze entry rule. Bitcoin has fallen from about $62k on Nov 20 to about $48.2k, and the supply of dollar-pegged stablecoins ($278.7bn) remains below the $280bn falsifier. The regime label stays long-end disorder because its entry rule still holds, but the dollar and stablecoin readings mean the dollar-squeeze and deflation cases need watching. Next scheduled catalyst: FOMC on Jan 26–27, 2027.",
+    forBook: "The Dec 9 hike and a 4.6% 2027 median dot removed the near-term path to Fed easing that the liquidity case needed. By this dashboard's own regime rules, that environment punishes long duration, levered risk, high-multiple equity and crypto, and favours cash, T-bills and short duration. Bitcoin is down roughly a fifth since late November and the dollar index is near 107, so check position sizes and stops on crypto holdings against the regime caps rather than adding leverage. Nothing here is a forecast: the figures are dated and sourced in the indicators list."
   },
 
   regimes: [
@@ -61,19 +61,19 @@ var MACRO_DATA = {
 
   /* thresholds[] drive checkFalsifiers(). op: 'gt' | 'lt' */
   indicators: [
-    { k:"dxy",      n:"DXY",                 v:106.32, u:"",      asOf:"2026-12-18", src:"ICE via Yahoo Finance",        op:"lt", th:97,   trips:"liquidity" },
-    { k:"ust30",    n:"UST 30y",             v:5.37,   u:"%",     asOf:"2026-12-18", src:"US Treasury",     op:"gt", th:5.75, trips:"longend"   },
-    { k:"ust10",    n:"UST 10y",             v:4.98,   u:"%",     asOf:"2026-12-18", src:"US Treasury",     op:"gt", th:5.25, trips:"longend"   },
-    { k:"ust2",     n:"UST 2y",              v:4.81,   u:"%",     asOf:"2026-12-18", src:"US Treasury",     op:null, th:null, trips:null        },
-    { k:"ffr",      n:"Fed funds target",    v:4.125,  u:"%",     asOf:"2026-12-09", src:"FOMC",            op:"gt", th:4.5,  trips:"longend"   },
-    { k:"netliq",   n:"Net liquidity",       v:5812,   u:"bn",    asOf:"2026-10-15", src:"Fed H.4.1",       op:null, th:null, trips:null        },
-    { k:"tga",      n:"Treasury General Acct", v:921,  u:"bn",    asOf:"2026-10-15", src:"Fed H.4.1",       op:null, th:null, trips:null        },
-    { k:"rrp",      n:"Overnight RRP",       v:1,      u:"bn",    asOf:"2026-10-15", src:"Fed H.4.1",       op:null, th:null, trips:null        },
-    { k:"gold",     n:"Gold",                v:3675.10,u:"/oz",   asOf:"2026-12-18", src:"COMEX via Yahoo Finance", op:null, th:null, trips:null      },
-    { k:"stables",  n:"Stablecoin supply",   v:279.13, u:"bn",    asOf:"2026-12-20", src:"DefiLlama",       op:"lt", th:280,  trips:"deflation" },
-    { k:"cofer",    n:"COFER USD share",     v:57.13,  u:"%",     asOf:"2026-Q2",    src:"IMF COFER",       op:null, th:null, trips:null        },
-    { k:"ism",      n:"ISM Manufacturing",   v:54.6,   u:"",      asOf:"2026-10",    src:"ISM",             op:"lt", th:48,   trips:"deflation" },
-    { k:"btc",      n:"Bitcoin",             v:45921,  u:"",      asOf:"2026-12-20", src:"CoinGecko",        op:"lt", th:63000,trips:null        },
+    { k:"dxy",      n:"DXY",                 v:106.81, u:"",      asOf:"2026-12-29", src:"ICE via Yahoo Finance",        op:"lt", th:97,   trips:"liquidity" },
+    { k:"ust30",    n:"UST 30y",             v:5.44,   u:"%",     asOf:"2026-12-28", src:"US Treasury via FRED",     op:"gt", th:5.75, trips:"longend"   },
+    { k:"ust10",    n:"UST 10y",             v:5.04,   u:"%",     asOf:"2026-12-28", src:"US Treasury via FRED",     op:"gt", th:5.25, trips:"longend"   },
+    { k:"ust2",     n:"UST 2y",              v:4.85,   u:"%",     asOf:"2026-12-28", src:"US Treasury via FRED",     op:null, th:null, trips:null        },
+    { k:"ffr",      n:"Fed funds target",    v:4.125,  u:"%",     asOf:"2026-12-29", src:"FOMC via FRED",            op:"gt", th:4.5,  trips:"longend"   },
+    { k:"netliq",   n:"Net liquidity",       v:5857,   u:"bn",    asOf:"2026-12-23", src:"Fed H.4.1 via FRED",       op:null, th:null, trips:null        },
+    { k:"tga",      n:"Treasury General Acct", v:900,  u:"bn",    asOf:"2026-12-23", src:"Fed H.4.1 via FRED",       op:null, th:null, trips:null        },
+    { k:"rrp",      n:"Overnight RRP",       v:1,      u:"bn",    asOf:"2026-12-29", src:"NY Fed via FRED",       op:null, th:null, trips:null        },
+    { k:"gold",     n:"Gold",                v:3564.20,u:"/oz",   asOf:"2026-12-29", src:"COMEX via Yahoo Finance", op:null, th:null, trips:null      },
+    { k:"stables",  n:"Stablecoin supply",   v:278.68, u:"bn",    asOf:"2026-12-30", src:"DefiLlama, dollar-pegged",       op:"lt", th:280,  trips:"deflation" },
+    { k:"cofer",    n:"COFER USD share",     v:56.33,  u:"%",     asOf:"2026-Q3",    src:"IMF COFER",       op:null, th:null, trips:null        },
+    { k:"ism",      n:"ISM Manufacturing",   v:55.4,   u:"",      asOf:"2026-11",    src:"ISM",             op:"lt", th:48,   trips:"deflation" },
+    { k:"btc",      n:"Bitcoin",             v:48214,  u:"",      asOf:"2026-12-30", src:"CoinGecko",        op:"lt", th:63000,trips:null        },
     { k:"termprem", n:"ACM term premium",    v:null,   u:"",      asOf:null,         src:"NY Fed",          op:null, th:null, trips:null        },
     { k:"real10",   n:"10y TIPS real",       v:null,   u:"%",     asOf:null,         src:"US Treasury",     op:null, th:null, trips:null        },
     { k:"move",     n:"MOVE index",          v:null,   u:"",      asOf:null,         src:"ICE",             op:null, th:null, trips:null        }
