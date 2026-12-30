@@ -87,7 +87,7 @@ a{text-decoration:none;color:inherit}
   .tabs{display:none}
   .subtabs{padding:10px 14px 0}
   #navBottom{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:90;background:rgba(10,10,12,.97);backdrop-filter:blur(14px);border-top:1px solid var(--b2);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))}
-  .bnav{flex:1;background:none;border:none;color:var(--t3);font-size:10px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;cursor:pointer;font-family:inherit}
+  .bnav{flex:1 1 0;min-width:0;white-space:nowrap;background:none;border:none;color:var(--t3);font-size:10px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;cursor:pointer;font-family:inherit}
   .bnav .bnav-ico{font-size:17px;line-height:1}
   .bnav.on{color:var(--gold)}
   .content{padding-bottom:92px!important}
@@ -1053,10 +1053,19 @@ var NAV_GROUPS=[
   {id:'home',label:'Home',views:['dash','plan']},
   {id:'invest',label:'Invest',views:['port','watch','alloc','connect','import']},
   {id:'macro',label:'Macro',views:['expo','regime','flows']},
-  {id:'ai',label:'AI Advisor',views:['opps','chat','council','lt','chart','record']},
+  {id:'ai',label:'AI Advisor',short:'AI',views:['opps','chat','council','lt','chart','record']},
   {id:'goals',label:'Goals',views:['goal']},
   {id:'more',label:'More',views:['pro','cfg']}
 ];
+// Private Agents tab: only appears on a device that has unlocked /agents (Settings has the way in)
+function agentsTabOn(){return NAV_GROUPS.some(function(g){return g.id==='agents';});}
+function addAgentsTab(){
+  try{if(!agentsTabOn()&&localStorage.getItem('briq-agents-tab')==='1'){NAV_GROUPS.splice(1,0,{id:'agents',label:'Agents 1',views:['agents']},{id:'agents2',label:'Agents 2',views:['agents2']});return true;}}catch(e){}
+  return false;
+}
+addAgentsTab();
+// Unlocked just now, in the frame, another tab or before pressing Back: show the tab without a reload
+['storage','pageshow'].forEach(function(ev){window.addEventListener(ev,function(){if(addAgentsTab())renderNav();});});
 // Thin line icons (Robinhood-flat) — stroke follows text color
 function _icon(id,sz){
   var paths={
@@ -1064,12 +1073,14 @@ function _icon(id,sz){
     invest:'<path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M21 20H3"/>',
     ai:'<rect x="5" y="7.5" width="14" height="11" rx="3"/><path d="M12 7.5V4.5"/><circle cx="12" cy="3.5" r="1"/><circle cx="9.5" cy="12.5" r="0.6" fill="currentColor"/><circle cx="14.5" cy="12.5" r="0.6" fill="currentColor"/>',
     goals:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/>',
+    agents:'<path d="M3 8c3-5 6 5 9 0s6-3 9-1"/><path d="M3 13c3-4 6 4 9 0s6-2 9 0"/><path d="M3 18c3-3 6 2 9-1s6 0 9 2"/>',
+    agents2:'<path d="M4 20V10"/><path d="M10 20V5"/><path d="M16 20v-8"/><path d="M3 8.5c4-6 8 3 12-2 2-2 4-2 6-1"/>',
     macro:'<path d="M3 17.5 8.5 11l4 3.5L21 5.5"/><path d="M15.5 5.5H21v5.5"/><path d="M3 20.5h18"/>',
     more:'<circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.5" fill="currentColor" stroke="none"/>'
   };
   return '<svg viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px">'+(paths[id]||'')+'</svg>';
 }
-var VIEW_LABELS={dash:'Home',plan:'Today\'s Plan',port:'My Holdings',watch:'Watchlist',alloc:'Balance & Risk',connect:'Add Accounts',import:'Import File',
+var VIEW_LABELS={dash:'Home',agents:'Agents 1',agents2:'Agents 2',plan:'Today\'s Plan',port:'My Holdings',watch:'Watchlist',alloc:'Balance & Risk',connect:'Add Accounts',import:'Import File',
   opps:'Buy / Sell Signals',chat:'Ask AI',council:'Deep Analysis',lt:'Long-Term Picks',chart:'Charts',record:'Track Record',
   goal:'My Goal',pro:'Upgrade',cfg:'Settings',
   expo:'What You\'re Betting On',regime:'Market Regime',flows:'Capital Flows'};
@@ -1116,7 +1127,7 @@ function renderNav(){
   }
   var b=document.getElementById('navBottom');
   if(b)b.innerHTML=NAV_GROUPS.map(function(x){
-    return '<button class="bnav'+(x.id===g.id?' on':'')+'" onclick="goGroup(\''+x.id+'\')"><span class="bnav-ico">'+_icon(x.id,19)+'</span><span>'+x.label+'</span></button>';
+    return '<button class="bnav'+(x.id===g.id?' on':'')+'" onclick="goGroup(\''+x.id+'\')"><span class="bnav-ico">'+_icon(x.id,19)+'</span><span>'+(x.short||x.label)+'</span></button>';
   }).join('');
 }
 function go(t,btn){ // btn kept for backward compatibility; highlighting is derived from state
@@ -1937,6 +1948,8 @@ function render(){
   updateCreditChip();
   renderNav();
   var m=document.getElementById('main');
+  // Prices re-render the app every few seconds: keep the Agents page instead of reloading it
+  if(tab==='agents'||tab==='agents2'){var af=document.getElementById('agentsFrame');if(!af||af.getAttribute('src')!=='/'+tab)m.innerHTML='<iframe id="agentsFrame" src="/'+tab+'" title="'+VIEW_LABELS[tab]+'" style="display:block;width:100%;height:calc(100dvh - 150px);min-height:520px;border:0;border-radius:6px;background:#0b0b0d"></iframe>';return;}
   if(tab==='dash'){m.innerHTML=rDash();setTimeout(initDashChart,50);}
   else if(tab==='plan')m.innerHTML=rPlan();
   else if(tab==='port')m.innerHTML=rPort();
@@ -3463,6 +3476,12 @@ function rCfg(){
     html+='<div class="frow" style="margin-bottom:8px"><input class="inp" id="acctEmail" type="email" placeholder="you@email.com"><button class="btn btn-g btn-sm" onclick="authRequest()">Send code</button></div>';
     html+='<div class="frow" id="acctCodeRow" style="display:none;margin-bottom:8px"><input class="inp" id="acctCode" inputmode="numeric" placeholder="6-digit code"><button class="btn btn-g btn-sm" onclick="authVerify()">Verify →</button></div>';
     html+='<div id="acctStatus" style="font-size:11px;color:var(--t3)"></div></div>';
+  }
+  if(!agentsTabOn()){
+    html+='<div class="sh gold">Agents</div>';
+    html+='<div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">';
+    html+='<div style="font-size:12px;color:var(--t2)">Private. Enter the password once to add both Agents tabs on this device.</div>';
+    html+='<button class="btn btn-g btn-sm" onclick="go(\'agents\',null)">Open Agents</button></div>';
   }
   html+='<div class="sh gold">Subscription</div>';
   html+='<div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">';
