@@ -88,6 +88,8 @@ exports.handler = async function (event) {
       if (b.for !== "bullruniq-agents" || !(Math.abs(now - b.at) < MAX_SKEW) || !b.data || !Array.isArray(b.data.coins)) return reply(400, { error: "Bad update" });
       const old = await store.get("latest", { type: "json" });
       if (old && old.at >= b.at) return reply(409, { error: "Older than the saved update" });
+      // Agents 1 and Agents 2 share this record: an update without stocks keeps the last ones
+      if (!b.data.stocks && old && old.data && old.data.stocks) b.data.stocks = old.data.stocks;
       await store.setJSON("latest", { at: b.at, data: b.data });
       return reply(200, { ok: true, asof: b.data.asof });
     }
