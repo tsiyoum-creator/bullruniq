@@ -13,8 +13,8 @@ Stripe Dashboard → **Product catalog** → open each product → **Metadata** 
 |---|---|
 | `project` | one of the project ids below |
 
-Project ids: `roofreply`, `bullruniq`, `best-bet`, `riley-kane`,
-`lead-tracker`, `land-platform`, `trading-bot`. To add or rename a project, edit
+Project ids: `roofreply`, `revive`, `reviewrise`, `certchase`, `invoicechase`, `callgrade`,
+`clipdesk`, `retain`, `books-rescue`, `grantdesk`, `trading-bot`. To add or rename a project, edit
 `netlify/functions/_projects.js`.
 
 Payments for untagged products still count in the totals; they show as **Unassigned & refunds**
