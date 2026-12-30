@@ -38,6 +38,10 @@ const update = (at, asof) => ({ for: "bullruniq-agents", at, data: { asof, coins
   assert.equal((await post(signed(update(at + 5, "x"), crypto.generateKeyPairSync("ed25519").privateKey))).statusCode, 401, "wrong key");
   const s = signed(update(at + 5, "x")); s.body = s.body.replace('"x"', '"y"'); assert.equal((await post(s)).statusCode, 401, "changed after signing");
   assert.equal((await post(signed(update(at - 36e5, "x")))).statusCode, 400, "old update refused");
+  const both = update(at + 10, "d2"); both.data.stocks = { asof: "s1" };
+  assert.equal((await post(signed(both))).statusCode, 200);
+  assert.equal((await post(signed(update(at + 20, "d3")))).statusCode, 200);
+  const kept = JSON.parse((await get(tok)).body); assert.equal(kept.asof, "d3"); assert.equal(kept.stocks.asof, "s1", "an update without stocks keeps the last ones");
   assert.equal((await post({ action: "publish" })).statusCode, 401);
   const far = String(Date.now() + 9e10); assert.equal((await get(far + "." + tok.split(".")[1])).statusCode, 401, "forged expiry");
   for (let i = 0; i < 8; i++) await post({ action: "unlock", password: "no" }, "9");
