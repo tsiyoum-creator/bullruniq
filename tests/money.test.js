@@ -1,6 +1,6 @@
 // Unit tests for T43 Money. Run with: node tests/money.test.js
 const assert = require("assert");
-const m = require("../netlify/functions/_money.js");
+const m = require("../t43-money/netlify/functions/_money.js");
 
 // ── Pure math ────────────────────────────────────────────────
 const NOW = Date.UTC(2027, 2, 15); // March 2027
@@ -84,18 +84,19 @@ assert.equal(m.aggregate({}, { projects: P, now: NOW }).projects.every((r) => r.
 
 // ── Handler: auth, read-only Stripe, caching, cost entry ─────
 const mem = new Map();
-const store = { get: async (k) => (mem.has(k) ? JSON.parse(mem.get(k)) : null), setJSON: async (k, v) => { mem.set(k, JSON.stringify(v)); } };
+const store = { get: async (k) => (mem.has(k) ? JSON.parse(mem.get(k)) : null), setJSON: async (k, v) => { mem.set(k, JSON.stringify(v)); }, delete: async (k) => { mem.delete(k); } };
 const Module = require("module"), load = Module._load;
 Module._load = function (n, ...r) { return n === "@netlify/blobs" ? { connectLambda() {}, getStore: () => store } : load.call(this, n, ...r); };
 process.env.AUTH_SECRET = "test-secret-for-money";
-const { signToken } = require("../netlify/functions/_lib.js");
-const { handler } = require("../netlify/functions/money.js");
+const { signToken } = require("../t43-money/netlify/functions/_lib.js");
+const { handler } = require("../t43-money/netlify/functions/money.js");
 
-const calls = [], nowS = Math.floor(Date.now() / 1000);
+const calls = [], mails = [], nowS = Math.floor(Date.now() / 1000);
 global.fetch = async (url, opts) => {
   calls.push({ url, opts });
   const u = new URL(url), path = u.pathname.replace("/v1/", "");
   const page = (data, more) => ({ ok: true, status: 200, json: async () => ({ data, has_more: !!more }) });
+  if (u.hostname === "api.resend.com") { const b = JSON.parse(opts.body); mails.push(b); return { ok: true, status: 200, json: async () => ({}) }; }
   if (path === "products") return u.searchParams.get("starting_after") ? page([{ id: "prod_roof", metadata: { project: "roofreply" } }]) : page([{ id: "prod_other", metadata: {} }], true);
   if (path === "invoices") return page([{ status: "paid", created: nowS, status_transitions: { paid_at: nowS }, amount_paid: 1000, lines: { data: [{ amount: 1000, price: { product: "prod_roof" } }] } }]);
   if (path === "charges") return page([{ status: "succeeded", paid: true, created: nowS, amount: 1000, amount_captured: 1000, amount_refunded: 0, billing_details: { email: "secret@customer.com" } }]);
@@ -163,6 +164,33 @@ const body = (r) => JSON.parse(r.body);
   assert.equal(body(await get(boss)).targetAnnual, 300000);
   assert.equal((await post(boss, { action: "wipe" })).statusCode, 400);
   assert.equal((await handler({ httpMethod: "DELETE", headers: { authorization: "Bearer " + boss } })).statusCode, 405);
+
+
+  // ── Login: codes only go to admins; tokens from another site don't work ──
+  const auth = require("../t43-money/netlify/functions/auth.js").handler;
+  const ask = (b) => auth({ httpMethod: "POST", headers: {}, body: JSON.stringify(b) });
+  process.env.RESEND_API_KEY = "re_test";
+  const before = calls.length;
+  r = await ask({ action: "request", email: "stranger@gmail.com" });
+  assert.equal(r.statusCode, 200, "non-admins get the same reply");
+  assert.equal(mails.length, 0, "but no email is sent to them");
+  assert.equal((await ask({ action: "request", email: "a@b.com,boss@t43.com" })).statusCode, 400, "one address only");
+  r = await ask({ action: "request", email: "Boss@T43.com" });
+  assert.equal(r.statusCode, 200);
+  assert.equal(mails.length, 1);
+  assert.equal(mails[0].to, "boss@t43.com");
+  const code = mails[0].subject.slice(0, 6);
+  assert.ok(/^\d{6}$/.test(code));
+  assert.ok(!mem.get("boss@t43.com").includes(code), "code stored only as a hash");
+  assert.equal((await ask({ action: "verify", email: "boss@t43.com", code: "000000" === code ? "111111" : "000000" })).statusCode, 400, "wrong code");
+  assert.equal((await ask({ action: "verify", email: "stranger@gmail.com", code })).statusCode, 400, "non-admin can't verify");
+  r = await ask({ action: "verify", email: "boss@t43.com", code });
+  assert.equal(r.statusCode, 200);
+  assert.equal((await get(body(r).token)).statusCode, 200, "the token opens the dashboard");
+  assert.equal((await ask({ action: "verify", email: "boss@t43.com", code })).statusCode, 400, "codes work once");
+  process.env.AUTH_SECRET = "a-different-site-secret";
+  assert.equal((await get(boss)).statusCode, 401, "a token signed with another site's secret is refused");
+  assert.ok(calls.slice(before).every((c) => c.url.startsWith("https://api.resend.com/")), "login never touches Stripe");
 
   console.log("money.test.js: all passed");
 })().catch((e) => { console.error(e); process.exit(1); });

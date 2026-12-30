@@ -3,11 +3,11 @@
 //   POST {action:"costs", project, from:"YYYY-MM", software, contractors, ads, texting, other}
 //   POST {action:"deleteCost", project, from}
 //   POST {action:"target", annual}
-// Login reuses /api/auth; only emails listed in T43_ADMIN_EMAILS get in.
+// Login is this site's own /api/auth; only emails listed in T43_ADMIN_EMAILS get in.
 // Stripe is read-only: STRIPE_READ_KEY must be a restricted key (rk_...), and this file
 // only ever sends GET requests to Stripe. Costs and the target live in Netlify Blobs.
 
-const { verifyToken, json } = require("./_lib");
+const { verifyToken, json, admins } = require("./_lib");
 const { aggregate, COST_FIELDS, lastMonths } = require("./_money");
 const PROJECTS = require("./_projects");
 
@@ -15,10 +15,6 @@ const HEAD = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
 const reply = (code, obj) => json(code, obj, HEAD);
 const STRIPE_VERSION = "2024-06-20"; // pinned so response shapes don't change under us
 const MAX_PAGES = 20, CACHE_MS = 10 * 60000;
-
-function admins() {
-  return String(process.env.T43_ADMIN_EMAILS || "").toLowerCase().split(/[\s,;]+/).filter(Boolean);
-}
 
 async function stripeList(key, path, params) {
   const out = [];
