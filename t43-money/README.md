@@ -13,7 +13,7 @@ Stripe Dashboard → **Product catalog** → open each product → **Metadata** 
 |---|---|
 | `project` | one of the project ids below |
 
-Project ids: `roofreply`, `bullruniq`, `best-bet`, `iwill`, `riley-kane`, `velcro-records`,
+Project ids: `roofreply`, `bullruniq`, `best-bet`, `riley-kane`,
 `lead-tracker`, `land-platform`, `trading-bot`. To add or rename a project, edit
 `netlify/functions/_projects.js`.
 
