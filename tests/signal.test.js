@@ -20,6 +20,15 @@ assert(ps(100, 90, 140, 0).action === "hold", "no stop set -> below cost still h
 assert(ps(100, 115, 125).action === "approaching", "within 10% of tp -> approaching");
 assert(Math.abs(ps(100, 110, 0, 0, "liquidity").nextRungPrice - 125) < 1e-9, "next rung price reported");
 
+assert(ps(100, 110, NaN, NaN).action === "hold", "NaN targets ignored");
+assert(ps("100", "150", "140").action === "take-profit", "numeric strings coerced");
+assert(ps(Infinity, 10).action === "hold", "Infinity avg -> hold");
+assert(Math.abs(ps(100, 100, 125).tpAwayPct - 25) < 1e-9, "tpAwayPct reported");
+assert(ps(100, 100).tpAwayPct === null, "no tp -> tpAwayPct null");
+assert(Math.abs(ps(100, 120).gainPct - 20) < 1e-9, "gainPct reported");
+assert(ps(100, 160, 150, 0, "liquidity").action === "take-profit", "tp beats trim when both apply");
+assert(ps(100, 140, 0, 139).action === "exit-risk", "stop zone beats trim");
+
 console.log("\n--- sync validateUserData bounds ---");
 const v = sync.validateUserData;
 assert(v({ port: { crypto: [{ ticker: "BTC", qty: 1, avg: 50000 }] } }) === true, "normal holding ok");
