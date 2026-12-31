@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>T43 Money</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#fbfbf2,#0d1c24);--panel:light-dark(#ffffff,#132a35);--sea:light-dark(#bfe3ee,#123341);
+  --ink:light-dark(#13242e,#e6eef1);--soft:light-dark(#4f6370,#9fb4bf);--line:light-dark(#d9dccb,#22404e);
+  --brown:light-dark(#a8551b,#e08a4c);--mag:light-dark(#d6127e,#ff5cad);--good:light-dark(#1d7a4f,#5fd39a);--bad:light-dark(#b42318,#ff7a6e);--bar:light-dark(#2c6e8f,#7cc3e6)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding:24px max(4vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header{background:var(--sea)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.05;font-weight:800}
+h2{margin:0 0 12px;font-size:22px}
+.muted{color:var(--soft);font-size:14px}
+button,input,select{font:inherit;color:inherit}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.6;cursor:default}
+input,select{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;min-height:44px;width:100%}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.note{border-radius:12px;padding:12px 14px;margin-bottom:12px;background:var(--panel);border:1px solid var(--brown)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.kpi .v{font-size:clamp(24px,3.5vw,34px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kpi .l{font-weight:600;color:var(--soft);font-size:14px}
+.neg{color:var(--bad)}.pos{color:var(--good)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:13px;color:var(--soft);font-weight:600}
+tr.sub td{color:var(--soft)}
+.pill{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;border:1px solid currentColor}
+.s-Growing{color:var(--good)}.s-Losing{color:var(--bad)}.s-Flat{color:var(--bar)}.s-No{color:var(--soft)}
+svg text{fill:var(--soft);font-size:12px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end}
+.form label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--soft)}
+.login{max-width:420px;margin:8vh auto}
+.login form{display:grid;gap:12px}
+ul.plain{list-style:none;padding:0;margin:0}
+ul.plain li{padding:8px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+@media(max-width:860px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
+@media(max-width:600px){.scroll td:first-child,.scroll th:first-child{position:sticky;left:0;background:var(--panel)}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div><h1>T43 Money</h1><div class="muted" id="asof">Revenue, costs and profit across every T43 Global project</div></div>
+  <div id="topActs" hidden><button class="btn ghost" id="refresh" type="button">Refresh from Stripe</button> <button class="btn ghost" id="logout" type="button">Log out</button></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <section id="loginView" class="login panel" hidden>
+    <h2>Log in</h2>
+    <p class="muted">Use the email on the T43 admin list. We'll send you a 6-digit code.</p>
+    <form id="emailForm"><input type="email" id="email" placeholder="you@example.com" autocomplete="email" required><button class="btn" type="submit">Send code</button></form>
+    <form id="codeForm" hidden style="margin-top:12px"><input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" required><button class="btn" type="submit">Log in</button></form>
+    <p class="muted" id="loginMsg" role="status"></p>
+  </section>
+
+  <section id="dash" hidden>
+    <div id="notes"></div>
+    <div class="kpis">
+      <div class="panel kpi"><div class="l">Revenue this month so far</div><div class="v" id="kRev"></div><div class="muted" id="kRevL"></div></div>
+      <div class="panel kpi"><div class="l">Costs this month</div><div class="v" id="kCost"></div><div class="muted" id="kCostL"></div></div>
+      <div class="panel kpi"><div class="l">Profit this month so far</div><div class="v" id="kProf"></div><div class="muted" id="kProfL"></div></div>
+      <div class="panel kpi"><div class="l">Monthly recurring revenue</div><div class="v" id="kMrr"></div><div class="muted" id="kMrrL"></div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel"><h2 id="chartTitle">Revenue by month</h2><svg id="chart" width="100%" height="240" role="img" aria-label="Revenue by month against target"></svg><p class="muted" id="chartNote"></p></div>
+      <div class="panel"><h2>Stop or fix</h2><p class="muted">Projects with costs but no revenue in the last 3 months.</p><ul class="plain" id="stop"></ul></div>
+    </div>
+
+    <div class="panel" style="margin-bottom:18px">
+      <h2>Projects this month</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Project</th><th>Revenue</th><th>Profit</th><th>Status</th><th>Last month</th><th>Costs</th><th>MRR</th><th>Customers</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <h2>Monthly costs</h2>
+        <p class="muted">Enter a project's monthly costs once. They repeat every month until you enter new ones from a later month.</p>
+        <form id="costForm" class="form">
+          <label>Project<select id="cProject"></select></label>
+          <label>Starting month<select id="cFrom"></select></label>
+          <label>Software ($)<input id="c-software" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label>Contractors ($)<input id="c-contractors" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label>Ads ($)<input id="c-ads" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label>Texting ($)<input id="c-texting" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <label>Other ($)<input id="c-other" type="number" min="0" step="0.01" inputmode="decimal"></label>
+          <button class="btn" type="submit">Save costs</button>
+        </form>
+        <p class="muted" id="costMsg" role="status"></p>
+        <ul class="plain" id="costList"></ul>
+      </div>
+      <div class="panel">
+        <h2>Yearly revenue target</h2>
+        <form id="targetForm" class="form"><label>Target ($ per year)<input id="target" type="number" min="1" step="1000" inputmode="numeric"></label><button class="btn" type="submit">Save target</button></form>
+        <p class="muted" id="targetMsg" role="status"></p>
+        <h2 style="margin-top:20px">How revenue is matched</h2>
+        <p class="muted">Each Stripe product needs <code>project=&lt;id&gt;</code> in its metadata. Payments that don't match a project show as "Unassigned &amp; refunds" so nothing goes missing. Project ids: <span id="ids"></span>.</p>
+      </div>
+    </div>
+  </section>
+</div></main>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const usd = (cents) => (cents < 0 ? "−" : "") + "$" + Math.abs(Math.round(cents / 100)).toLocaleString("en-US");
+  const mon = (m) => new Date(m + "-15T12:00:00Z").toLocaleString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
+  const TK = "t43-money-token";
+  const disk = { get: () => { try { return localStorage.getItem(TK) || ""; } catch (e) { return ""; } },
+    set: (v) => { try { v ? localStorage.setItem(TK, v) : localStorage.removeItem(TK); } catch (e) {} } };
+  let token = disk.get(), pendingEmail = "", data = null;
+
+  function show(view) {
+    $("loginView").hidden = view !== "login"; $("dash").hidden = view !== "dash"; $("topActs").hidden = view !== "dash";
+  }
+
+  async function api(method, body, query) {
+    const r = await fetch("/api/money" + (query || ""), { method, headers: Object.assign({ Authorization: "Bearer " + token }, body ? { "Content-Type": "application/json" } : {}), body: body ? JSON.stringify(body) : undefined });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) { disk.set(""); token = ""; show("login"); throw new Error(d.error || "Please log in."); }
+    if (!r.ok) throw new Error(d.error || "Something went wrong (" + r.status + ").");
+    return d;
+  }
+
+  async function load(fresh) {
+    if (!token) return show("login");
+    $("asof").textContent = "Loading…";
+    try { data = await api("GET", null, fresh ? "?refresh=1" : ""); show("dash"); render(); }
+    catch (e) {
+      if (!token) { $("loginMsg").textContent = e.message; return; }
+      show("login"); $("loginMsg").textContent = e.message; $("asof").textContent = "";
+    }
+  }
+
+  function render() {
+    const d = data;
+    $("asof").textContent = "Updated " + new Date(d.asOf).toLocaleString() + " · " + d.email + (d.connected && d.testMode ? " · Stripe TEST data" : "");
+    const notes = d.warnings.slice();
+    if (d.connected && d.testMode) notes.unshift("You're looking at Stripe test-mode data. Switch STRIPE_READ_KEY to a live restricted key when you're ready.");
+    $("notes").innerHTML = notes.map((n) => '<div class="note">' + esc(n) + "</div>").join("");
+    const t = d.thisMonth, l = d.lastMonth;
+    $("kRev").textContent = usd(t.revenue); $("kRevL").textContent = "Last month: " + usd(l.revenue);
+    $("kCost").textContent = usd(t.costs); $("kCostL").textContent = "Last month: " + usd(l.costs);
+    $("kProf").textContent = usd(t.profit); $("kProf").className = "v " + (t.profit < 0 ? "neg" : "pos"); $("kProfL").textContent = "Last month: " + usd(l.profit);
+    $("kMrr").textContent = usd(d.mrr); $("kMrrL").textContent = "Pace: " + usd(d.mrr * 12) + "/yr vs " + usd(d.targetAnnual * 100) + " target";
+
+    const status = (s) => '<span class="pill s-' + esc(s.split(" ")[0]) + '">' + esc(s) + "</span>";
+    const cls = (v) => (v < 0 ? ' class="neg"' : "");
+    const rows = d.projects.slice().sort((a, b) => b.revenue - a.revenue || b.mrr - a.mrr || a.name.localeCompare(b.name));
+    $("rows").innerHTML = rows.map((r) => "<tr><td>" + esc(r.name) + "</td><td>" + usd(r.revenue) + "</td><td" + cls(r.profit) + ">" + usd(r.profit) + "</td><td>" + status(r.status) +
+      "</td><td>" + usd(r.revenueLastMonth) + "</td><td>" + usd(r.costs) + "</td><td>" + usd(r.mrr) + "</td><td>" + r.customers + "</td></tr>").join("") +
+      '<tr class="sub"><td>Unassigned &amp; refunds</td><td>' + usd(d.unassigned.revenue) + "</td><td></td><td></td><td>" + usd(d.unassigned.revenueLastMonth) + "</td><td></td><td>" + usd(d.mrrUnassigned) + "</td><td></td></tr>";
+
+    $("stop").innerHTML = d.stopOrFix.length ? d.stopOrFix.map((s) => "<li><span>" + esc(s.name) + "</span><b class=\"neg\">" + usd(s.costs3) + " spent</b></li>").join("") : '<li><span class="muted">Nothing here. Every project with costs is bringing in money.</span></li>';
+
+    const sel = $("cProject"), pv = sel.value;
+    sel.innerHTML = d.projects.map((p) => '<option value="' + esc(p.id) + '">' + esc(p.name) + "</option>").join("");
+    if (pv) sel.value = pv;
+    const fv = $("cFrom").value, cur = d.months[11];
+    $("cFrom").innerHTML = d.monthsForCosts.map((m) => '<option value="' + esc(m) + '"' + (m === (fv || cur) ? " selected" : "") + ">" + esc(mon(m)) + "</option>").join("");
+    $("ids").textContent = d.projects.map((p) => p.id).join(", ");
+    if (!$("target").value) $("target").value = d.targetAnnual;
+    fillCost(); renderCosts(); drawChart();
+  }
+
+  function fillCost() {
+    if (!data) return;
+    const list = data.costEntries[$("cProject").value] || [], hit = list.find((e) => e.from === $("cFrom").value);
+    data.costFields.forEach((f) => { $("c-" + f).value = hit ? hit[f] || "" : ""; });
+  }
+
+  function renderCosts() {
+    const items = [];
+    for (const p of data.projects) for (const e of data.costEntries[p.id] || []) {
+      const sum = data.costFields.reduce((s, f) => s + (Number(e[f]) || 0), 0);
+      items.push("<li><span>" + esc(p.name) + " · from " + esc(mon(e.from)) + "</span><span>$" + sum.toLocaleString("en-US", { maximumFractionDigits: 2 }) + '/mo <button class="btn ghost" type="button" data-del="' + esc(p.id) + "|" + esc(e.from) + '" style="min-height:32px;padding:4px 10px">Remove</button></span></li>');
+    }
+    $("costList").innerHTML = items.join("") || '<li><span class="muted">No costs entered yet.</span></li>';
+  }
+
+  function drawChart() {
+    const svg = $("chart"), W = svg.clientWidth || 600, H = 240, pad = { l: 56, r: 12, t: 12, b: 28 };
+    const pts = data.chart, tgt = data.targetMonthly;
+    const nice = (v) => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil((v / p) * 2) / 2 * p; };
+    const max = nice(Math.max(tgt, ...pts.map((p) => p.revenue), 100) * 1.12), min = Math.min(0, ...pts.map((p) => p.revenue));
+    const y = (v) => pad.t + (H - pad.t - pad.b) * (1 - (v - min) / (max - min || 1));
+    const bw = (W - pad.l - pad.r) / pts.length, every = W < 480 ? 3 : 1;
+    const ticks = [0, max / 2, max];
+    let s = ticks.map((v) => '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--line)"/><text x="' + (pad.l - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + esc(usd(v)) + "</text>").join("");
+    s += pts.map((p, i) => { const x = pad.l + i * bw + bw * 0.15, top = y(Math.max(0, p.revenue)), h = Math.abs(y(0) - y(p.revenue));
+      return '<rect x="' + x + '" y="' + top + '" width="' + bw * 0.7 + '" height="' + Math.max(0, h) + '" rx="3" fill="var(--bar)"><title>' + esc(mon(p.month) + ": " + usd(p.revenue)) + "</title></rect>" +
+        (i % every === 0 ? '<text x="' + (x + bw * 0.35) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(mon(p.month)) + "</text>" : ""); }).join("");
+    s += '<line x1="' + pad.l + '" x2="' + (W - pad.r) + '" y1="' + y(tgt) + '" y2="' + y(tgt) + '" stroke="var(--mag)" stroke-width="2"/>' +
+      '<text x="' + (W - pad.r) + '" y="' + (y(tgt) - 6) + '" text-anchor="end" style="fill:var(--mag)">Target pace ' + esc(usd(tgt)) + "/mo</text>";
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.innerHTML = s;
+    const hit = pts.filter((p) => p.revenue >= tgt).length;
+    $("chartNote").textContent = "Bars: all revenue collected each month. Line: your yearly target divided by 12. " + hit + " of 12 months at or above target pace.";
+  }
+
+  $("emailForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); pendingEmail = $("email").value.trim().toLowerCase(); $("loginMsg").textContent = "Sending code…";
+    try { const r = await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "request", email: pendingEmail }) });
+      const d = await r.json(); if (!r.ok) throw new Error(d.error); $("codeForm").hidden = false; $("code").focus(); $("loginMsg").textContent = "Code sent. Check your email (and spam)."; }
+    catch (x) { $("loginMsg").textContent = x.message || "Couldn't send the code."; }
+  });
+  $("codeForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); $("loginMsg").textContent = "Checking…";
+    try { const r = await fetch("/api/auth", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "verify", email: pendingEmail, code: $("code").value.trim() }) });
+      const d = await r.json(); if (!r.ok) throw new Error(d.error); token = d.token; disk.set(token); $("code").value = ""; $("loginMsg").textContent = ""; load(); }
+    catch (x) { $("loginMsg").textContent = x.message || "That code didn't work."; }
+  });
+  $("logout").addEventListener("click", () => { disk.set(""); token = ""; data = null; show("login"); $("asof").textContent = ""; });
+  $("refresh").addEventListener("click", () => load(true));
+  $("cProject").addEventListener("change", fillCost);
+  $("cFrom").addEventListener("change", fillCost);
+  $("costForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const body = { action: "costs", project: $("cProject").value, from: $("cFrom").value };
+    data.costFields.forEach((f) => { body[f] = $("c-" + f).value === "" ? 0 : Number($("c-" + f).value); });
+    $("costMsg").textContent = "Saving…";
+    try { await api("POST", body); $("costMsg").textContent = "Saved."; await load(); } catch (x) { $("costMsg").textContent = x.message; }
+  });
+  $("costList").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-del]"); if (!b) return; const [project, from] = b.dataset.del.split("|");
+    try { await api("POST", { action: "deleteCost", project, from }); await load(); } catch (x) { $("costMsg").textContent = x.message; }
+  });
+  $("targetForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); $("targetMsg").textContent = "Saving…";
+    try { await api("POST", { action: "target", annual: Number($("target").value) }); $("targetMsg").textContent = "Saved."; $("target").value = ""; await load(); } catch (x) { $("targetMsg").textContent = x.message; }
+  });
+  const ro = new ResizeObserver(() => { if (data && !$("dash").hidden) drawChart(); });
+  ro.observe($("chart"));
+  load();
+}
+</script>
+</body>
+</html>
