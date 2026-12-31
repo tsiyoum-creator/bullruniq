@@ -187,9 +187,6 @@ var MACRO_TAGS = {
   SAFE:{r:"liquidity", f:null,b:null,  w:"Safe (multisig). Institutional custody infrastructure. Adoption is structural but price action follows liquidity."},
   // L1 / scaling
   ZK:{r:"liquidity",  f:null, b:null,  w:"zkSync. ZK rollup L2. High-beta liquidity trade; sequencer revenue tied to DeFi activity."},
-  STX:{r:"liquidity",  f:null,b:null,  w:"Stacks. Bitcoin L2 for smart contracts. Rides BTC narrative but needs risk-on for DeFi TVL to build."},
-  DYDX:{r:"liquidity", f:null,b:null,  w:"dYdX. Perpetuals DEX. Revenue is directly tied to derivatives volume; highest in risk-on regimes."},
-  GMX:{r:"liquidity",  f:null,b:null,  w:"GMX. Perpetuals DEX on Arbitrum/Avalanche. Fee revenue rises with trading volume in risk-on regimes."},
   // Solana DeFi
   ORCA:{r:"liquidity", f:null,b:null,  w:"Orca. Solana AMM. Volume-driven fee revenue; directly tied to Solana ecosystem activity in risk-on."},
   LAYER:{r:"liquidity",f:null,b:null,  w:"Solayer. Solana restaking. Early-stage infrastructure; adoption gated by risk appetite and Solana TVL growth."},
