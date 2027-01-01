@@ -129,6 +129,9 @@ a{text-decoration:none;color:inherit}
 .btn-o{background:none;border:1px solid var(--b2);color:var(--t2);border-radius:6px;cursor:pointer;font-size:11px;font-weight:500;padding:7px 14px;transition:all .2s}
 .btn-o:hover{border-color:var(--g15);color:var(--gold)}
 .btn-sm{padding:6px 14px;font-size:11px}
+#saveWarn{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:12px 16px 0;padding:12px 14px;background:var(--r8);border:1px solid var(--red);border-radius:8px;color:var(--t);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+#saveWarn[hidden]{display:none}
+#saveWarn .btn{flex:none;color:var(--t);min-height:40px}
 .btn-r{background:none;border:1px solid var(--r2);color:var(--red);border-radius:6px;cursor:pointer;font-size:11px;font-weight:500;padding:6px 14px;transition:all .2s}
 
 /* Form */
@@ -314,6 +317,7 @@ a{text-decoration:none;color:inherit}
 <div class="tabs" id="navMain"></div>
 <div class="subtabs" id="navSub" style="display:none"></div>
 
+<div id="saveWarn" role="alert" hidden><span id="saveWarnTx"></span><button class="btn btn-o btn-sm" onclick="pushNow()">Try again</button></div>
 <div class="content" id="main"></div>
 </div>
 
@@ -611,7 +615,7 @@ async function authVerify(){
     render();
   }catch(e){st.textContent='✕ '+e.message;st.style.color='var(--red)';}
 }
-function authLogout(){auth={token:'',email:''};saveAuth();render();}
+function authLogout(){auth={token:'',email:''};saveAuth();_pushN++;document.getElementById('saveWarn').hidden=true;render();}
 // Cross-device strategy: every local change pushes (debounced), so the cloud copy
 // is always the most recent device's state. On login/pull, cloud wins when it has
 // holdings; a device with local data and an empty cloud pushes instead.
@@ -620,7 +624,7 @@ async function pullSync(preferCloud){
   if(!loggedIn())return;
   try{
     var r=await fetch('/api/sync',{headers:{'Authorization':'Bearer '+auth.token}});
-    if(r.status===401){authLogout();return;}
+    if(r.status===401){authLogout();if(hasUnsaved())showSaveWarning(saveProblem(401));return;}
     var d=await r.json();
     if(d.plan!==undefined&&cfg.plan!==d.plan){cfg.plan=d.plan;saveCfg();} // server plan is authoritative (auto-revoke on cancel)
     var cd=d.data;
@@ -628,6 +632,8 @@ async function pullSync(preferCloud){
     // Cash counts as cloud data too — an account holding ONLY cash must not
     // read as empty here, or local state would silently overwrite it.
     var cloudHas=!!(cd&&cd.port&&((cd.port.crypto||[]).length+(cd.port.stocks||[]).length+((cd.port.cash||0)>0?1:0))>0);
+    // Signing in or pulling would replace changes that never reached the account: ask first.
+    if(cloudHas&&preferCloud&&localHas&&hasUnsaved()&&confirm('This device has changes that never saved to your account.\n\nOK: keep this device\u2019s holdings and save them to your account.\nCancel: replace them with the copy in your account.')){pushNow();render();return;}
     if(cloudHas&&(preferCloud||!localHas)){
       try{localStorage.removeItem(DEMOK);}catch(e){} // real cloud data replaces the showroom
       port=cd.port;if(!port.cash)port.cash=0;wl=cd.wl||wl;if(cd.goal!==undefined)goal=cd.goal;
@@ -637,17 +643,48 @@ async function pullSync(preferCloud){
     render();refreshAll();
   }catch(e){}
 }
-var _pushT=null;
+var _pushT=null,_pushN=0,UNSAVEDK='briq-unsaved';
 function schedulePush(){
   if(!loggedIn())return;
   if(isDemo())return; // never sync the demo showroom to a real account
   clearTimeout(_pushT);
-  _pushT=setTimeout(function(){
-    fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth.token},body:JSON.stringify({data:_cloudPayload()})})
-      .then(function(r){return r.json();})
-      .then(function(d){if(d&&d.plan!==undefined&&cfg.plan!==d.plan){cfg.plan=d.plan;saveCfg();updateCreditChip();}})
-      .catch(function(){});
-  },1500);
+  _pushT=setTimeout(pushNow,1500);
+}
+// The server refuses the whole save when one crypto or watchlist ticker is malformed
+// (validateUserData in sync.js), so name the ticker instead of failing silently.
+function badTicker(port,wl){
+  var bad=((port&&port.crypto)||[]).concat(wl||[]).filter(function(h){return h&&h.ticker&&!/^[A-Za-z0-9._-]{1,20}$/.test(h.ticker);})[0];
+  return bad?String(bad.ticker).slice(0,40):'';
+}
+function saveProblem(status,port,wl){
+  if(status===401)return 'You\u2019ve been signed out, so changes aren\u2019t saving to your account. Sign in again in Settings. Your holdings are still on this device.';
+  if(status===400){
+    var t=badTicker(port,wl);
+    if(t)return 'Your holdings aren\u2019t saving to your account because of the ticker \u201c'+t+'\u201d. Remove it, then add it again with a plain ticker like BTC. Everything is still on this device.';
+    return 'Your holdings aren\u2019t saving to your account because something in them isn\u2019t accepted. Check your latest change. Everything is still on this device.';
+  }
+  if(status===413)return 'Your holdings aren\u2019t saving because there is too much data for your account. Everything is still on this device.';
+  return 'Your latest changes haven\u2019t reached your account. They\u2019re still on this device. Check your connection and try again.';
+}
+function hasUnsaved(){try{return !!localStorage.getItem(UNSAVEDK);}catch(e){return false;}}
+function showSaveWarning(msg){
+  var el=document.getElementById('saveWarn');if(!el)return;
+  if(msg)document.getElementById('saveWarnTx').textContent=msg;
+  el.hidden=!msg;
+  el.querySelector('button').hidden=!loggedIn(); // signed out: signing in is the fix, not retrying
+  try{if(msg)localStorage.setItem(UNSAVEDK,msg);else localStorage.removeItem(UNSAVEDK);}catch(e){}
+}
+function pushNow(){
+  if(!loggedIn()||isDemo())return;
+  clearTimeout(_pushT);
+  var n=++_pushN; // only the newest save may change the warning
+  fetch('/api/sync',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+auth.token},body:JSON.stringify({data:_cloudPayload()})})
+    .then(function(r){
+      if(n===_pushN)showSaveWarning(r.ok?'':saveProblem(r.status,port,wl));
+      return r.ok?r.json():null;
+    })
+    .then(function(d){if(d&&d.plan!==undefined&&cfg.plan!==d.plan){cfg.plan=d.plan;saveCfg();updateCreditChip();}})
+    .catch(function(){if(n===_pushN)showSaveWarning(saveProblem(0));});
 }
 
 // ── AI usage metering & paywall ───────────────────────────────
@@ -4159,6 +4196,8 @@ try{
 }catch(e){}
 track('pageview');
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('/sw.js');}catch(e){}}
+// A save that failed last visit is still unsaved: say so again, but don't push over newer cloud data.
+try{var _uns=localStorage.getItem(UNSAVEDK);if(_uns&&auth.token)showSaveWarning(_uns);}catch(e){}
 if(auth.token)pullSync(); // logged in → adopt cloud state + authoritative plan
 // Stripe checkout return
 (function(){

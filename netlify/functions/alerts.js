@@ -142,6 +142,9 @@ const CGMAP = {
   IOST:"iostoken", WAVES:"waves",
   NANO:"nano", SC:"siacoin",
   ONG:"ontology-gas", ONT:"ontology",
+  // Dec 31 2026 additions — ids checked against CoinGecko's coin list
+  TBTC:"tbtc", GLM:"golem", BOBA:"boba-network", NFP:"nfprompt-token",
+  BTRST:"braintrust", SYRUP:"syrup", TAIKO:"taiko",
 };
 
 const CG_UA = process.env.COINGECKO_API_KEY
