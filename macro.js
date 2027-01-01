@@ -22,7 +22,7 @@ var MACRO_DATA = {
   current: {
     regime: "longend",
     confidence: 82,
-    summary: "The Fed raised rates on Dec 9: +25bp to 4.00–4.25%, a unanimous 12–0 vote and the second hike of 2026. The median 2027 dot rose to 4.6% (from 4.1% in September), above the 4.5% line this dashboard uses to foreclose the liquidity case. Since the decision the 30-year has held above 5.25% (5.44% on Dec 28), the 10-year has moved above 5% (5.04%) and the 2-year is 4.85%. The dollar index is near 106.8, above the 105 level in the dollar-squeeze entry rule. Bitcoin has fallen from about $62k on Nov 20 to about $48.6k, and total stablecoin supply ($278.7bn) remains below the $280bn falsifier. The regime label stays long-end disorder because its entry rule still holds, but the dollar and stablecoin readings mean the dollar-squeeze and deflation cases need watching. Next scheduled catalyst: FOMC on Jan 26–27, 2027.",
+    summary: "The Fed raised rates on Dec 9: +25bp to 4.00–4.25%, a unanimous 12–0 vote and the second hike of 2026. The median 2027 dot rose to 4.6% (from 4.1% in September), above the 4.5% line this dashboard uses to foreclose the liquidity case. Apart from a two-day dip to 5.24% on Dec 14–15, the 30-year has stayed above 5.25% since the decision (5.44% on Dec 28), the 10-year has moved above 5% (5.04%) and the 2-year is 4.85%. The dollar index is near 106.8, above the 105 level in the dollar-squeeze entry rule. Bitcoin has fallen from about $62k on Nov 20 to about $48.2k, and the supply of dollar-pegged stablecoins ($278.7bn) remains below the $280bn falsifier. The regime label stays long-end disorder because its entry rule still holds, but the dollar and stablecoin readings mean the dollar-squeeze and deflation cases need watching. Next scheduled catalyst: FOMC on Jan 26–27, 2027.",
     forBook: "The Dec 9 hike and a 4.6% 2027 median dot removed the near-term path to Fed easing that the liquidity case needed. By this dashboard's own regime rules, that environment punishes long duration, levered risk, high-multiple equity and crypto, and favours cash, T-bills and short duration. Bitcoin is down roughly a fifth since late November and the dollar index is near 107, so check position sizes and stops on crypto holdings against the regime caps rather than adding leverage. Nothing here is a forecast: the figures are dated and sourced in the indicators list."
   },
 
@@ -70,10 +70,10 @@ var MACRO_DATA = {
     { k:"tga",      n:"Treasury General Acct", v:900,  u:"bn",    asOf:"2026-12-23", src:"Fed H.4.1 via FRED",       op:null, th:null, trips:null        },
     { k:"rrp",      n:"Overnight RRP",       v:1,      u:"bn",    asOf:"2026-12-29", src:"NY Fed via FRED",       op:null, th:null, trips:null        },
     { k:"gold",     n:"Gold",                v:3564.20,u:"/oz",   asOf:"2026-12-29", src:"COMEX via Yahoo Finance", op:null, th:null, trips:null      },
-    { k:"stables",  n:"Stablecoin supply",   v:278.68, u:"bn",    asOf:"2026-12-30", src:"DefiLlama",       op:"lt", th:280,  trips:"deflation" },
-    { k:"cofer",    n:"COFER USD share",     v:57.13,  u:"%",     asOf:"2026-Q2",    src:"IMF COFER",       op:null, th:null, trips:null        },
-    { k:"ism",      n:"ISM Manufacturing",   v:54.6,   u:"",      asOf:"2026-10",    src:"ISM",             op:"lt", th:48,   trips:"deflation" },
-    { k:"btc",      n:"Bitcoin",             v:48614,  u:"",      asOf:"2026-12-30", src:"CoinGecko",        op:"lt", th:63000,trips:null        },
+    { k:"stables",  n:"Stablecoin supply",   v:278.68, u:"bn",    asOf:"2026-12-30", src:"DefiLlama, dollar-pegged",       op:"lt", th:280,  trips:"deflation" },
+    { k:"cofer",    n:"COFER USD share",     v:56.33,  u:"%",     asOf:"2026-Q3",    src:"IMF COFER",       op:null, th:null, trips:null        },
+    { k:"ism",      n:"ISM Manufacturing",   v:55.4,   u:"",      asOf:"2026-11",    src:"ISM",             op:"lt", th:48,   trips:"deflation" },
+    { k:"btc",      n:"Bitcoin",             v:48214,  u:"",      asOf:"2026-12-30", src:"CoinGecko",        op:"lt", th:63000,trips:null        },
     { k:"termprem", n:"ACM term premium",    v:null,   u:"",      asOf:null,         src:"NY Fed",          op:null, th:null, trips:null        },
     { k:"real10",   n:"10y TIPS real",       v:null,   u:"%",     asOf:null,         src:"US Treasury",     op:null, th:null, trips:null        },
     { k:"move",     n:"MOVE index",          v:null,   u:"",      asOf:null,         src:"ICE",             op:null, th:null, trips:null        }

@@ -357,16 +357,25 @@ function shouldResetLadder(avg, price, prevHits) {
 // investor knows what to do, not just that a threshold was crossed.
 // Returns { action: "hold"|"approaching"|"trim"|"take-profit"|"exit-risk", reason, nextRungPrice }.
 function profitSignal(avg, price, tp, stop, regime) {
-  if (!(avg > 0) || !(price > 0)) return { action: "hold", reason: "Not enough data (need avg cost and a live price).", nextRungPrice: null };
+  avg = Number(avg); price = Number(price); tp = Number(tp); stop = Number(stop);
+  if (!(avg > 0) || !(price > 0) || !isFinite(avg) || !isFinite(price)) return { action: "hold", reason: "Not enough data (need avg cost and a live price).", nextRungPrice: null, gainPct: null, tpAwayPct: null };
+  // Ignore non-finite / non-positive targets so NaN never leaks into a signal.
+  tp = isFinite(tp) && tp > 0 ? tp : 0;
+  stop = isFinite(stop) && stop > 0 ? stop : 0;
   const gainPct = (price - avg) / avg * 100;
+  const tpAwayPct = tp > 0 ? (tp / price - 1) * 100 : null; // % the price must still rise to reach take-profit
   const rungs = regimeLadderRungs(regime).map(function (pc) { return avg * (1 + pc / 100); });
   const hits = rungs.filter(function (r) { return price >= r; }).length;
   const next = hits < rungs.length ? rungs[hits] : null;
-  if (stop > 0 && price <= stop * 1.03 && price > stop) return { action: "exit-risk", reason: "Price is within 3% of your stop at " + fp(stop) + ".", nextRungPrice: next };
-  if (tp > 0 && price >= tp) return { action: "take-profit", reason: "Price reached your take-profit of " + fp(tp) + " (" + pct(gainPct) + " vs cost).", nextRungPrice: next };
-  if (hits > 0) return { action: "trim", reason: hits + " of " + rungs.length + " profit-ladder rungs hit — trim 25% per rung and let the rest run.", nextRungPrice: next };
-  if (tp > 0 && price >= tp * 0.9) return { action: "approaching", reason: "Within 10% of your take-profit at " + fp(tp) + ".", nextRungPrice: next };
-  return { action: "hold", reason: gainPct >= 0 ? "Up " + pct(gainPct) + " — no profit target reached yet." : "Below cost basis — no profit-taking signal.", nextRungPrice: next };
+  function out(action, reason) { return { action: action, reason: reason, nextRungPrice: next, gainPct: gainPct, tpAwayPct: tpAwayPct }; }
+  // A breached stop is the most urgent signal — previously only the 3% zone *above* the stop
+  // fired, so a price that gapped through the stop fell back to "hold".
+  if (stop > 0 && price <= stop) return out("exit-risk", "Price is at or below your stop at " + fp(stop) + " — stop level breached.");
+  if (stop > 0 && price <= stop * 1.03) return out("exit-risk", "Price is within 3% of your stop at " + fp(stop) + ".");
+  if (tp > 0 && price >= tp) return out("take-profit", "Price reached your take-profit of " + fp(tp) + " (" + pct(gainPct) + " vs cost).");
+  if (hits > 0) return out("trim", hits + " of " + rungs.length + " profit-ladder rungs hit — trim 25% per rung and let the rest run.");
+  if (tp > 0 && price >= tp * 0.9) return out("approaching", "Within 10% of your take-profit at " + fp(tp) + " (" + pct(tpAwayPct) + " to go).");
+  return out("hold", gainPct >= 0 ? "Up " + pct(gainPct) + " — no profit target reached yet." : "Below cost basis — no profit-taking signal.");
 }
 
 exports.profitSignal = profitSignal;

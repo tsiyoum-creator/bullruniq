@@ -1241,8 +1241,8 @@ console.log("\n--- macro.js: asOf is today ---");
 process.env.AUTH_SECRET = process.env.AUTH_SECRET || "test-secret-key-for-macro-tests";
 const { MACRO_DATA: MACRO_DATA_LIVE, macroDataAge } = require("../macro");
 const today = new Date().toISOString().slice(0, 10);
-// Allow up to 3 days of staleness so CI doesn't fail on weekends or between deploys.
-const MAX_DATA_AGE_DAYS = 3;
+// Same 7-day limit as tests/unit.test.js, so a missed day doesn't block unrelated fixes.
+const MAX_DATA_AGE_DAYS = 7;
 const asOfAge = macroDataAge();
 assert(asOfAge <= MAX_DATA_AGE_DAYS, "MACRO_DATA.asOf not more than " + MAX_DATA_AGE_DAYS + " days old (actual: " + asOfAge + " day(s), asOf=" + MACRO_DATA_LIVE.asOf + ")");
 assert(typeof macroDataAge() === "number", "macroDataAge() returns a number");
