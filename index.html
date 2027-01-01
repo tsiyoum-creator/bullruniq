@@ -400,6 +400,7 @@ button { font: inherit; cursor: pointer; }
 .quote blockquote em { font-style: normal; color: var(--gold); }
 
 /* ── WAITLIST ─────────────────────────────────────────── */
+[hidden] { display: none !important; }
 .waitlist { border-top: 1px solid var(--line); padding: clamp(80px, 10vw, 128px) 0; }
 .wl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(48px, 7vw, 104px); align-items: end; }
 .wl-copy p { color: var(--text-2); font-size: 17px; margin-top: 20px; max-width: 460px; }
@@ -476,11 +477,12 @@ button { font: inherit; cursor: pointer; }
       <ul class="nav-links">
         <li><a href="#roadmaps">Roadmaps</a></li>
         <li><a href="#how">How it works</a></li>
-        <li><a href="#waitlist">Early access</a></li>
+        <li hidden><a href="#waitlist">Early access</a></li>
         <li><a href="/platform" style="color:var(--gold)">Platform</a></li>
       </ul>
     </nav>
-    <button class="btn btn-primary nav-cta" id="navJoin" type="button">Join waitlist</button>
+    <a class="btn btn-primary nav-cta" href="/platform">Open the app</a>
+    <button class="btn btn-primary nav-cta" id="navJoin" type="button" hidden>Join waitlist</button>
   </div>
 </header>
 
@@ -495,7 +497,7 @@ button { font: inherit; cursor: pointer; }
       <p class="hero-sub kick-in">BullrunIQ watches your investments, tells you when to buy and when to sell, and maps the fastest realistic path to your money goal — in plain English.</p>
       <div class="hero-actions kick-in">
         <a class="btn btn-primary" href="/platform">Try the app free →</a>
-        <button class="btn btn-ghost" id="joinBtn" type="button">Join the waitlist</button>
+        <button class="btn btn-ghost" id="joinBtn" type="button" hidden>Join the waitlist</button>
       </div>
       <p class="hero-note kick-in">Opens instantly with a sample portfolio · Every AI call logged and graded, wins and losses · Educational tool, not financial advice</p>
     </div>
@@ -670,8 +672,8 @@ button { font: inherit; cursor: pointer; }
   </div>
 </section>
 
-<!-- WAITLIST -->
-<section class="waitlist" id="waitlist">
+<!-- WAITLIST: hidden while this is a personal tracker. To bring it back, remove "hidden" here, on #navJoin, #joinBtn and the Early access link. -->
+<section class="waitlist" id="waitlist" hidden>
   <div class="wrap wl-grid">
     <div class="wl-copy">
       <p class="kicker reveal">Limited early access</p>

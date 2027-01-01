@@ -13,6 +13,7 @@ and bundles the functions in `netlify/functions/`.
 | Variable | For | Notes |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | **All AI** | From console.anthropic.com. Used server-side so users don't need their own key. |
+| `OWNER_EMAIL` | No weekly AI limit for the owner | The email you sign in with. Only that sign-in is lifted. |
 | `STRIPE_SECRET_KEY` | Paid plans | `sk_live_…`/`sk_test_…`. Until set, "Get Pro" captures the email as a lead. |
 | `STRIPE_PRICE_PRO` | Pro $29/mo | Stripe Price ID `price_…` |
 | `STRIPE_PRICE_ELITE` | Elite $79/mo | Stripe Price ID |

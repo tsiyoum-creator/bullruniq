@@ -34,7 +34,15 @@ function verifyToken(tok) {
   } catch (e) { return null; }
 }
 
+// The site's owner, set as OWNER_EMAIL in Netlify so the address never sits in this public repo.
+// Only ever compared with an email taken from a signed token.
+function isOwner(email) {
+  const owner = String(process.env.OWNER_EMAIL || "").trim().toLowerCase();
+  return !!owner && String(email || "").trim().toLowerCase() === owner;
+}
+
 async function planFor(email, getStore) {
+  if (isOwner(email)) return "owner";
   try {
     const rec = await getStore("customers").get(email, { type: "json" });
     if (rec && (rec.status === "active" || rec.status === "trialing")) return rec.tier || "free";
@@ -95,6 +103,6 @@ function verifyUnsub(email, token) {
 // Per-plan daily AI request caps — shared by generate.js (enforcement) and sync.js
 // (reporting remaining). Both must read from here so a change to one plan's cap
 // doesn't silently diverge between the two files.
-const PLAN_DAILY_CAPS = { free: 50, pro: 500, elite: 1000, advisor: 2000 };
+const PLAN_DAILY_CAPS = { free: 50, pro: 500, elite: 1000, advisor: 2000, owner: 2000 };
 
-module.exports = { secretKey, signToken, verifyToken, planFor, json, esc, listAllKeys, isValidEmail, signUnsub, verifyUnsub, PLAN_DAILY_CAPS };
+module.exports = { secretKey, signToken, verifyToken, isOwner, planFor, json, esc, listAllKeys, isValidEmail, signUnsub, verifyUnsub, PLAN_DAILY_CAPS };
