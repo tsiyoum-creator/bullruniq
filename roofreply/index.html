@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoofReply — Book More Roof Inspections From the Leads You Already Pay For</title>
+<meta name="description" content="RoofReply responds to every roofing lead in under 60 seconds, 24/7, follows up for 30 days, and books inspections onto your calendar. 15 more booked inspections in 60 days, or your monthly fee is waived until we get there.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 16 16 5l12 11' fill='none' stroke='%23F26B1D' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M9 15v11h14V15' fill='none' stroke='%230E1B2C' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+:root {
+  --navy: #0E1B2C;
+  --navy-2: #16273D;
+  --navy-3: #22374F;
+  --orange: #F26B1D;
+  --orange-2: #D9580E;
+  --ink: #14202E;
+  --muted: #5A6878;
+  --line: #E3E7EC;
+  --bg: #FFFFFF;
+  --bg-2: #F5F7FA;
+  --green: #1E8E55;
+  --radius: 14px;
+  --max: 1120px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+img { max-width: 100%; }
+a { color: inherit; }
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
+section { padding: 80px 0; }
+h1, h2, h3 { line-height: 1.15; margin: 0 0 16px; letter-spacing: -0.02em; }
+h1 { font-size: clamp(2.1rem, 5.5vw, 3.6rem); }
+h2 { font-size: clamp(1.7rem, 3.6vw, 2.5rem); }
+h3 { font-size: 1.2rem; }
+p { margin: 0 0 16px; }
+.eyebrow { display: inline-block; font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--orange); margin-bottom: 12px; }
+.lead { font-size: 1.15rem; color: var(--muted); max-width: 680px; }
+.center { text-align: center; }
+.center .lead { margin-left: auto; margin-right: auto; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 16px 28px; border-radius: 10px; font-weight: 700; font-size: 1.05rem;
+  text-decoration: none; border: 2px solid transparent; cursor: pointer;
+  transition: transform .15s ease, background .15s ease;
+}
+.btn:hover { transform: translateY(-1px); }
+.btn-primary { background: var(--orange); color: #fff; }
+.btn-primary:hover { background: var(--orange-2); }
+.btn-ghost { border-color: rgba(255,255,255,.35); color: #fff; }
+.btn-ghost:hover { border-color: #fff; }
+.btn-dark { background: var(--navy); color: #fff; }
+.btn-outline { border-color: var(--navy); color: var(--navy); background: transparent; }
+.btn-sm { padding: 10px 18px; font-size: .95rem; }
+
+/* Nav */
+.nav { position: sticky; top: 0; z-index: 10; background: rgba(14,27,44,.96); backdrop-filter: blur(8px); }
+.nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; }
+.logo { display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 800; font-size: 1.25rem; text-decoration: none; letter-spacing: -0.02em; }
+.logo span { color: var(--orange); }
+.nav-links { display: flex; align-items: center; gap: 26px; }
+.nav-links a { color: #C9D3DE; text-decoration: none; font-size: .95rem; }
+.nav-links a:hover { color: #fff; }
+@media (max-width: 760px) { .nav-links a:not(.btn) { display: none; } }
+
+/* Hero */
+.hero { background: radial-gradient(1200px 500px at 80% -10%, #24456b 0%, transparent 60%), var(--navy); color: #fff; padding: 96px 0 88px; }
+.hero-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 56px; align-items: center; }
+.hero p.lead { color: #C9D3DE; }
+.hero h1 em { font-style: normal; color: var(--orange); }
+.hero-ctas { display: flex; gap: 14px; flex-wrap: wrap; margin: 28px 0 20px; }
+.guarantee-pill { display: inline-flex; align-items: center; gap: 10px; background: rgba(30,142,85,.16); border: 1px solid rgba(30,142,85,.5); color: #B7F0CF; padding: 10px 16px; border-radius: 999px; font-size: .95rem; font-weight: 600; }
+.phone {
+  background: #0A1420; border: 1px solid var(--navy-3); border-radius: 28px; padding: 18px;
+  box-shadow: 0 30px 80px rgba(0,0,0,.45); max-width: 360px; margin-left: auto;
+}
+.phone-head { display: flex; justify-content: space-between; color: #8A9AAD; font-size: .8rem; padding: 0 6px 12px; border-bottom: 1px solid var(--navy-3); margin-bottom: 14px; }
+.bubble { padding: 11px 14px; border-radius: 16px; margin-bottom: 10px; font-size: .92rem; line-height: 1.45; max-width: 88%; }
+.bubble.in { background: var(--navy-3); color: #E6ECF2; border-bottom-left-radius: 4px; }
+.bubble.out { background: var(--orange); color: #fff; margin-left: auto; border-bottom-right-radius: 4px; }
+.stamp { font-size: .72rem; color: #6F8196; margin: -4px 0 10px; }
+.stamp.r { text-align: right; }
+.booked { display: flex; align-items: center; gap: 10px; background: rgba(30,142,85,.18); color: #B7F0CF; border-radius: 12px; padding: 10px 12px; font-size: .88rem; font-weight: 600; }
+@media (max-width: 900px) {
+  .hero-grid { grid-template-columns: 1fr; }
+  .phone { margin: 10px auto 0; }
+}
+
+/* Problem */
+.problem { background: var(--bg-2); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px; }
+.stat { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
+.stat b { display: block; font-size: 2.6rem; line-height: 1; color: var(--orange); margin-bottom: 10px; letter-spacing: -0.03em; }
+.stat span { color: var(--muted); }
+.stat-note { font-size: .85rem; color: var(--muted); margin-top: 16px; }
+@media (max-width: 760px) { .stats { grid-template-columns: 1fr; } }
+
+/* Steps */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 44px; }
+.step { border: 1px solid var(--line); border-radius: var(--radius); padding: 30px; position: relative; }
+.step .num { width: 40px; height: 40px; border-radius: 10px; background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 800; margin-bottom: 18px; }
+.step p { color: var(--muted); margin: 0; }
+@media (max-width: 860px) { .steps { grid-template-columns: 1fr; } }
+
+/* Calculator */
+.calc { background: var(--navy); color: #fff; }
+.calc .lead { color: #C9D3DE; }
+.calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 40px; align-items: stretch; }
+.calc-inputs, .calc-out { background: var(--navy-2); border: 1px solid var(--navy-3); border-radius: var(--radius); padding: 30px; }
+.field { margin-bottom: 22px; }
+.field:last-child { margin-bottom: 0; }
+.field label { display: flex; justify-content: space-between; font-weight: 600; margin-bottom: 10px; }
+.field output { color: var(--orange); font-variant-numeric: tabular-nums; }
+.field input[type=range] { width: 100%; accent-color: var(--orange); }
+.calc-out { display: flex; flex-direction: column; justify-content: center; }
+.calc-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--navy-3); color: #C9D3DE; font-variant-numeric: tabular-nums; }
+.calc-row b { color: #fff; }
+.calc-total { margin-top: 20px; }
+.calc-total small { color: #8A9AAD; display: block; }
+.calc-total strong { font-size: clamp(2.2rem, 5vw, 3rem); color: var(--orange); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.calc-fine { font-size: .82rem; color: #8A9AAD; margin-top: 14px; }
+@media (max-width: 860px) { .calc-grid { grid-template-columns: 1fr; } }
+
+/* Features */
+.features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 44px; }
+.feature { background: var(--bg-2); border-radius: var(--radius); padding: 26px; }
+.feature .ic { font-size: 1.5rem; margin-bottom: 10px; }
+.feature p { color: var(--muted); margin: 0; font-size: .97rem; }
+@media (max-width: 860px) { .features { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .features { grid-template-columns: 1fr; } }
+
+/* Guarantee */
+.guarantee-box { border: 2px solid var(--green); border-radius: 20px; padding: 44px; display: grid; grid-template-columns: auto 1fr; gap: 32px; align-items: center; background: #F2FBF6; }
+.seal { width: 120px; height: 120px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; text-align: center; font-weight: 800; line-height: 1.1; font-size: 1.05rem; }
+.seal b { display: block; font-size: 2.1rem; }
+.guarantee-box h2 { margin-bottom: 10px; }
+.guarantee-box .conds { font-size: .9rem; color: var(--muted); margin: 0; }
+@media (max-width: 700px) { .guarantee-box { grid-template-columns: 1fr; text-align: center; padding: 30px 22px; } .seal { margin: 0 auto; } }
+
+/* Pricing */
+.pricing { background: var(--bg-2); }
+.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 44px; align-items: stretch; }
+.plan { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 32px; display: flex; flex-direction: column; }
+.plan.featured { border: 2px solid var(--orange); box-shadow: 0 20px 50px rgba(242,107,29,.14); position: relative; }
+.plan .tag { position: absolute; top: -13px; left: 32px; background: var(--orange); color: #fff; font-size: .75rem; font-weight: 700; padding: 4px 12px; border-radius: 999px; letter-spacing: .06em; text-transform: uppercase; }
+.plan h3 { margin-bottom: 4px; }
+.plan .for { color: var(--muted); font-size: .95rem; margin-bottom: 18px; }
+.price { font-size: 2.4rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+.price small { font-size: 1rem; font-weight: 600; color: var(--muted); letter-spacing: 0; }
+.price-sub { color: var(--muted); font-size: .92rem; margin: 8px 0 22px; }
+.plan ul { list-style: none; padding: 0; margin: 0 0 26px; flex: 1; }
+.plan li { padding: 7px 0 7px 28px; position: relative; font-size: .97rem; }
+.plan li::before { content: "✓"; position: absolute; left: 0; color: var(--green); font-weight: 800; }
+.plan .btn { width: 100%; }
+@media (max-width: 900px) { .plans { grid-template-columns: 1fr; max-width: 480px; margin-left: auto; margin-right: auto; } }
+
+/* FAQ */
+.faq { max-width: 780px; margin: 40px auto 0; }
+.faq details { border-bottom: 1px solid var(--line); padding: 20px 0; }
+.faq summary { font-weight: 700; font-size: 1.08rem; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 20px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; color: var(--orange); font-size: 1.4rem; line-height: 1; }
+.faq details[open] summary::after { content: "–"; }
+.faq details p { color: var(--muted); margin: 14px 0 0; }
+
+/* Final CTA */
+.final { background: var(--navy); color: #fff; text-align: center; }
+.final .lead { color: #C9D3DE; margin: 0 auto 30px; }
+
+/* Footer */
+footer { background: #09121E; color: #8A9AAD; padding: 40px 0; font-size: .9rem; }
+footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 20px; }
+footer a { color: #C9D3DE; text-decoration: none; margin-right: 18px; }
+footer a:hover { color: #fff; }
+
+/* Sticky mobile CTA */
+.mobile-cta { display: none; }
+@media (max-width: 760px) {
+  section { padding: 60px 0; }
+  .hero { padding: 64px 0 60px; }
+  .mobile-cta { display: block; position: fixed; bottom: 0; left: 0; right: 0; padding: 12px 16px; background: rgba(14,27,44,.97); z-index: 20; }
+  .mobile-cta .btn { width: 100%; }
+  body { padding-bottom: 78px; }
+}
+</style>
+</head>
+<body>
+
+<!--
+  ┌──────────────────────────────────────────────────────────────┐
+  │  SETUP: fill in the CONFIG block near the bottom of this     │
+  │  file (booking link, pilot payment link, contact details,    │
+  │  and your real secret-shop numbers). See roofreply/README.md │
+  └──────────────────────────────────────────────────────────────┘
+-->
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="RoofReply home">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M4 16 16 5l12 11" fill="none" stroke="#F26B1D" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 15v11h14V15" fill="none" stroke="#fff" stroke-width="3"/></svg>
+      <b style="font-weight:inherit">Roof<span>Reply</span></b>
+    </a>
+    <div class="nav-links">
+      <a href="#how">How it works</a>
+      <a href="#math">The math</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a class="btn btn-primary btn-sm" data-cta="book" href="#book">Book a 15-min call</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">For residential roofing companies</div>
+      <h1>Stop losing roofing leads to <em>whoever calls back first.</em></h1>
+      <p class="lead">We respond to every lead in under 60 seconds, 24/7, by text or email. Then we follow up for 30 days and book inspections straight onto your calendar.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" data-cta="book" href="#book">Book a 15-minute call →</a>
+        <a class="btn btn-ghost" href="#math">See what it's worth to you</a>
+      </div>
+      <div class="guarantee-pill">✓ 15+ more booked inspections in 60 days, or you don't pay the monthly fee</div>
+    </div>
+
+    <div class="phone" aria-label="Example text conversation">
+      <div class="phone-head"><span>Example · Website lead</span><span>Sat 7:42 PM</span></div>
+      <div class="bubble out">Hi Sarah, this is Your Roofing Co.! Got your request about the leak over your garage. We do free inspections. Would Monday 10am or Tuesday 2pm work?</div>
+      <div class="stamp r">Sent 0:41 after form submitted</div>
+      <div class="bubble in">Monday works. How long does it take?</div>
+      <div class="bubble out">About 45 minutes. You'll get photos of any damage and a written quote within 24 hours. You're booked for Monday at 10am ✅</div>
+      <div class="booked">📅 Inspection booked · Mon 10:00 AM</div>
+    </div>
+  </div>
+</header>
+
+<section class="problem">
+  <div class="wrap">
+    <div class="eyebrow">The problem</div>
+    <h2>You pay for the lead. Your competitor books the job.</h2>
+    <p class="lead">You spend $100–$300 per lead. Then it comes in at 7:42pm on a Saturday, your office is closed, and by Monday the homeowner has booked with someone who answered first.</p>
+    <div class="stats" id="stats">
+      <!-- Filled from CONFIG.stats once you've run your secret-shop test. -->
+    </div>
+    <p class="stat-note" id="stats-note"></p>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">How it works</div>
+      <h2>Three steps. Live in about a week.</h2>
+      <p class="lead">Works with your existing website, phone number and lead sources. We set it all up for you.</p>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="num">1</div>
+        <h3>Instant response</h3>
+        <p>Every new lead from your website, Facebook, Google, Angi or HomeAdvisor gets a personal reply in under 60 seconds, day or night. Missed calls get an instant text back.</p>
+      </div>
+      <div class="step">
+        <div class="num">2</div>
+        <h3>Relentless follow-up</h3>
+        <p>Leads who go quiet get friendly follow-ups for 30 days until they book or say no. That's where most bookings come from, and where most roofers give up.</p>
+      </div>
+      <div class="step">
+        <div class="num">3</div>
+        <h3>Booked on your calendar</h3>
+        <p>Inspections land on your calendar with the address and roof issue, plus automatic reminders so fewer homeowners no-show.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="calc" id="math">
+  <div class="wrap">
+    <div class="eyebrow">The math</div>
+    <h2>What 15 more inspections are worth to you</h2>
+    <p class="lead">Move the sliders to match your business.</p>
+    <div class="calc-grid">
+      <div class="calc-inputs">
+        <div class="field">
+          <label for="in-insp">Extra inspections per month <output id="o-insp"></output></label>
+          <input type="range" id="in-insp" min="5" max="40" step="1" value="15">
+        </div>
+        <div class="field">
+          <label for="in-close">Your close rate on inspections <output id="o-close"></output></label>
+          <input type="range" id="in-close" min="10" max="60" step="1" value="30">
+        </div>
+        <div class="field">
+          <label for="in-job">Average job size <output id="o-job"></output></label>
+          <input type="range" id="in-job" min="3000" max="40000" step="500" value="12000">
+        </div>
+        <div class="field">
+          <label for="in-margin">Gross margin <output id="o-margin"></output></label>
+          <input type="range" id="in-margin" min="15" max="60" step="1" value="40">
+        </div>
+      </div>
+      <div class="calc-out" aria-live="polite">
+        <div class="calc-row"><span>Extra jobs per month</span><b id="r-jobs"></b></div>
+        <div class="calc-row"><span>Extra revenue per month</span><b id="r-rev"></b></div>
+        <div class="calc-row"><span>Extra gross profit per month</span><b id="r-profit"></b></div>
+        <div class="calc-total">
+          <small>Return on a $2,500/month system</small>
+          <strong id="r-roi"></strong>
+        </div>
+        <p class="calc-fine">An estimate based on the numbers you enter, not a promise of revenue. Our guarantee covers booked inspections. Closing them is up to your team.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">What's included</div>
+      <h2>Everything it takes to turn leads into inspections</h2>
+    </div>
+    <div class="features">
+      <div class="feature"><div class="ic">⚡</div><h3>60-second response, 24/7</h3><p>Every lead gets a reply by text or email within a minute, including nights and weekends.</p></div>
+      <div class="feature"><div class="ic">🔁</div><h3>30-day follow-up</h3><p>Friendly, human-sounding follow-ups that stop the moment a lead replies or books.</p></div>
+      <div class="feature"><div class="ic">📞</div><h3>Missed-call text-back</h3><p>No answer? The caller gets a text instantly, before they dial your competitor.</p></div>
+      <div class="feature"><div class="ic">♻️</div><h3>Old-lead reactivation</h3><p>In week one we reach out to your old quotes from the last 6–24 months. It's often the fastest win.</p></div>
+      <div class="feature"><div class="ic">⭐</div><h3>Review requests</h3><p>Happy customers get asked for a Google review after the job, which brings in more leads over time.</p></div>
+      <div class="feature"><div class="ic">📊</div><h3>Monthly results report</h3><p>Leads in, inspections booked, estimated revenue. You'll see exactly what you're getting.</p></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="guarantee-box">
+      <div class="seal"><div><b>15</b>inspections<br>in 60 days</div></div>
+      <div>
+        <h2>The guarantee</h2>
+        <p>If you don't get at least <strong>15 booked inspections within 60 days</strong> of launch, we waive your monthly fee until you do. We only win when you do.</p>
+        <p class="conds">Conditions: at least 40 new leads per month flowing into the system, your calendar and lead sources connected within 3 business days, and your team attends booked inspections. Full terms in our <a href="terms.html">Terms of Service</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pricing" id="pricing">
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">Pricing</div>
+      <h2>Start small. Prove it. Then scale.</h2>
+      <p class="lead">Most roofers start with the 14-day pilot, so you see results before you commit.</p>
+    </div>
+    <div class="plans">
+      <div class="plan">
+        <h3>Pilot</h3>
+        <div class="for">Prove it works, risk-free</div>
+        <div class="price">$500</div>
+        <div class="price-sub">One-time · 14 days · credited toward setup</div>
+        <ul>
+          <li>60-second lead response</li>
+          <li>Old-lead reactivation campaign</li>
+          <li>Inspections booked on your calendar</li>
+          <li><strong>5 booked inspections or a full refund</strong></li>
+        </ul>
+        <a class="btn btn-outline" data-cta="pilot" href="#book">Start the pilot</a>
+      </div>
+      <div class="plan featured">
+        <span class="tag">Most popular</span>
+        <h3>Core</h3>
+        <div class="for">The full system, done for you</div>
+        <div class="price">$2,500<small>/month</small></div>
+        <div class="price-sub">+ $3,000 setup · 3-month minimum</div>
+        <ul>
+          <li>Everything in the Pilot</li>
+          <li>30-day follow-up on every lead</li>
+          <li>Missed-call text-back</li>
+          <li>Appointment reminders</li>
+          <li>Google review requests</li>
+          <li>Monthly results report + call</li>
+          <li><strong>15 inspections in 60 days guarantee</strong></li>
+        </ul>
+        <a class="btn btn-primary" data-cta="book" href="#book">Book a call</a>
+      </div>
+      <div class="plan">
+        <h3>Pro</h3>
+        <div class="for">Multi-location & high-volume</div>
+        <div class="price">$4,000<small>/month</small></div>
+        <div class="price-sub">+ $5,000 setup · 3-month minimum</div>
+        <ul>
+          <li>Everything in Core</li>
+          <li>AI phone receptionist for after-hours calls</li>
+          <li>Multiple locations & calendars</li>
+          <li>Priority support</li>
+          <li><strong>25 inspections in 60 days guarantee</strong></li>
+        </ul>
+        <a class="btn btn-outline" data-cta="book" href="#book">Book a call</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <div class="center">
+      <div class="eyebrow">FAQ</div>
+      <h2>Questions roofers ask us</h2>
+    </div>
+    <div class="faq">
+      <details>
+        <summary>Will it sound like a robot?</summary>
+        <p>No. Messages are short, friendly and written for roofing customers, like a good office assistant texting. On our call, we'll send a sample to your own phone so you can judge for yourself. If a homeowner asks something unusual or has an emergency, it's flagged for your team right away.</p>
+      </details>
+      <details>
+        <summary>Do I need new software or a new website?</summary>
+        <p>No. It works with your existing website, phone number and lead sources, and we do the setup. You get a simple app to see conversations and step in whenever you want.</p>
+      </details>
+      <details>
+        <summary>I already have a CRM that sends texts.</summary>
+        <p>Great. We work alongside it. The difference is speed, 30 days of follow-up, and someone responsible for results. Ask us to test your current response time; most roofers are surprised.</p>
+      </details>
+      <details>
+        <summary>What about texting laws and spam rules?</summary>
+        <p>We handle carrier registration for business texting, add consent wording to your forms, respect quiet hours, and every message includes a way to opt out. We only contact people who reached out to you.</p>
+      </details>
+      <details>
+        <summary>Is there a long contract?</summary>
+        <p>No. Start with the 14-day pilot. If you continue, Core and Pro have a 3-month minimum, then go month to month.</p>
+      </details>
+      <details>
+        <summary>How fast can we be live?</summary>
+        <p>Usually within about a week. Business texting registration with the carriers can take a few days to approve. The pilot's 14 days start when the system goes live, not when you sign up.</p>
+      </details>
+      <details>
+        <summary>Who is this not for?</summary>
+        <p>If you get fewer than about 40 leads a month, or don't spend on ads or lead services, this isn't the right fit yet. We'll tell you honestly on the call.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<section class="final" id="book">
+  <div class="wrap">
+    <h2>Every day without this, leads slip to competitors.</h2>
+    <p class="lead">Book a 15-minute call. We'll show you your current response time, run the math on your numbers, and tell you honestly whether it's a fit.</p>
+    <a class="btn btn-primary" data-cta="book" href="#book">Book your 15-minute call →</a>
+    <p style="margin-top:22px;color:#8A9AAD;font-size:.95rem" id="contact-line"></p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>© <span id="year"></span> RoofReply · <span id="footer-address"></span></div>
+    <div><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a><a id="footer-email" href="#"></a></div>
+  </div>
+</footer>
+
+<div class="mobile-cta"><a class="btn btn-primary" data-cta="book" href="#book">Book a 15-minute call</a></div>
+
+<script>
+/* ================================================================
+   CONFIG: fill these in before you send traffic to this page.
+   ================================================================ */
+var CONFIG = {
+  // Your booking calendar link (GoHighLevel calendar, Calendly, etc.)
+  bookingUrl: "",
+  // Stripe Payment Link for the $500 pilot (Stripe → Payment Links → New)
+  pilotPaymentUrl: "",
+  email: "hello@roofreply.com",
+  phone: "",
+  // Required in marketing emails (CAN-SPAM) and needed for texting registration
+  address: "[Your business mailing address]",
+
+  // Your REAL secret-shop results. Leave tested at 0 until you've run
+  // the test; the page then shows general facts instead. Never invent these.
+  stats: {
+    tested: 0,         // how many roofing companies you tested, e.g. 50
+    area: "",          // e.g. "Dallas, Tampa and Atlanta"
+    slowPct: 0,        // % that took over 1 hour to reply
+    neverPct: 0,       // % that never replied
+    avgHours: 0        // average reply time in hours (among those who replied)
+  }
+};
+
+(function () {
+  // Calls to action: booking link, else scroll to the final section.
+  var book = CONFIG.bookingUrl || "#book";
+  document.querySelectorAll('[data-cta="book"]').forEach(function (a) {
+    a.href = book;
+    if (CONFIG.bookingUrl) { a.target = "_blank"; a.rel = "noopener"; }
+  });
+  document.querySelectorAll('[data-cta="pilot"]').forEach(function (a) {
+    a.href = CONFIG.pilotPaymentUrl || book;
+    if (CONFIG.pilotPaymentUrl || CONFIG.bookingUrl) { a.target = "_blank"; a.rel = "noopener"; }
+  });
+
+  // Contact details
+  var contact = [];
+  if (CONFIG.phone) contact.push('Prefer to talk now? Call or text <a href="tel:' + CONFIG.phone.replace(/[^0-9+]/g, "") + '">' + CONFIG.phone + "</a>");
+  if (CONFIG.email) contact.push('Email <a href="mailto:' + CONFIG.email + '">' + CONFIG.email + "</a>");
+  document.getElementById("contact-line").innerHTML = contact.join(" · ");
+  document.getElementById("footer-address").textContent = CONFIG.address;
+  var fe = document.getElementById("footer-email");
+  fe.textContent = CONFIG.email; fe.href = "mailto:" + CONFIG.email;
+  document.getElementById("year").textContent = new Date().getFullYear();
+
+  // Problem stats: real test data if provided, otherwise general facts.
+  var s = CONFIG.stats, cards;
+  if (s.tested > 0) {
+    cards = [
+      [s.slowPct + "%", "of roofing companies we tested took over an hour to reply to a quote request"],
+      [s.neverPct + "%", "never replied at all"],
+      [s.avgHours + " hrs", "average reply time among those who did respond"]
+    ];
+    document.getElementById("stats-note").textContent =
+      "Source: our own test of " + s.tested + " roofing company websites" + (s.area ? " in " + s.area : "") + ". We submitted a standard quote request on each and timed the response.";
+  } else {
+    cards = [
+      ["< 5 min", "is the window where leads are far more likely to book, according to lead-response research"],
+      ["Nights & weekends", "are when many homeowners finally get around to requesting quotes"],
+      ["2–3 roofers", "are often contacted by the same homeowner, and the first to respond has the edge"]
+    ];
+  }
+  document.getElementById("stats").innerHTML = cards.map(function (c) {
+    return '<div class="stat"><b>' + c[0] + "</b><span>" + c[1] + "</span></div>";
+  }).join("");
+
+  // ROI calculator
+  var FEE = 2500;
+  var money = function (n) { return "$" + Math.round(n).toLocaleString("en-US"); };
+  var el = function (id) { return document.getElementById(id); };
+  function calc() {
+    var insp = +el("in-insp").value, close = +el("in-close").value / 100,
+        job = +el("in-job").value, margin = +el("in-margin").value / 100;
+    el("o-insp").textContent = insp;
+    el("o-close").textContent = Math.round(close * 100) + "%";
+    el("o-job").textContent = money(job);
+    el("o-margin").textContent = Math.round(margin * 100) + "%";
+    var jobs = insp * close, rev = jobs * job, profit = rev * margin;
+    el("r-jobs").textContent = jobs.toFixed(1);
+    el("r-rev").textContent = money(rev);
+    el("r-profit").textContent = money(profit);
+    el("r-roi").textContent = (profit / FEE).toFixed(1) + "× your money";
+  }
+  ["in-insp", "in-close", "in-job", "in-margin"].forEach(function (id) { el(id).addEventListener("input", calc); });
+  calc();
+})();
+</script>
+</body>
+</html>
