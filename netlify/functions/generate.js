@@ -33,6 +33,7 @@ const PLAN_TOKEN_CAPS = {
   pro:      1500,
   elite:    2000,
   advisor:  3000,
+  owner:    3000,
 };
 
 // Fixed preamble prepended to every system prompt to establish the AI's role
@@ -201,9 +202,7 @@ exports.handler = async function (event) {
     } catch (e) {}
     const dailyCap = PLAN_DAILY_CAPS[userPlan] || PLAN_DAILY_CAPS.free;
     if (!(await dailyOk("user:" + authedEmail, dailyCap))) {
-      const resetMsg = userPlan === "free"
-        ? "Daily AI limit reached on the Free plan. Upgrade to Pro for 10× more AI calls."
-        : "Daily AI limit reached. Resets at midnight UTC.";
+      const resetMsg = "Daily AI limit reached. Resets at midnight UTC.";
       const retryAfter = secondsUntilMidnightUTC();
       return { statusCode: 429, headers: { ...CORS, "Retry-After": retryAfter, "X-RateLimit-Limit": String(dailyCap), "X-RateLimit-Reset": String(Math.floor(Date.now() / 1000) + parseInt(retryAfter, 10)) }, body: JSON.stringify({ error: { message: resetMsg } }) };
     }

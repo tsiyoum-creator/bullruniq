@@ -131,6 +131,16 @@ a{text-decoration:none;color:inherit}
 .btn-sm{padding:6px 14px;font-size:11px}
 #saveWarn{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:12px 16px 0;padding:12px 14px;background:var(--r8);border:1px solid var(--red);border-radius:8px;color:var(--t);font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 #saveWarn[hidden]{display:none}
+.td{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;margin-bottom:14px}
+.td-card{min-width:0;background:var(--s1);border:1px solid var(--b1);border-radius:8px;padding:16px 18px}
+.td-card h2{font-size:15px;font-weight:700;margin-bottom:6px}
+.td-card p{font-size:12.5px;line-height:1.55;color:#a3a3a3;padding:8px 0}
+.td-row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 0;border-bottom:1px solid var(--b1)}
+.td-row>div:first-child{min-width:0;overflow-wrap:anywhere}
+.td-row b{display:block;font-size:13.5px;font-weight:600;line-height:1.4}
+.td-row span{display:block;font-size:12px;color:#a3a3a3;margin-top:2px}
+.td-num{flex:none;font:500 14px 'DM Mono',monospace}
+.td-card .btn{margin-top:12px;min-height:40px;color:var(--t)}
 #saveWarn .btn{flex:none;color:var(--t);min-height:40px}
 .btn-r{background:none;border:1px solid var(--r2);color:var(--red);border-radius:6px;cursor:pointer;font-size:11px;font-weight:500;padding:6px 14px;transition:all .2s}
 
@@ -235,7 +245,7 @@ a{text-decoration:none;color:inherit}
 
 @media(max-width:900px){.g5{grid-template-columns:repeat(3,1fr)}.ag-grid{grid-template-columns:1fr!important}}
 @media(max-width:700px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr 1fr}.hdr-stats{gap:10px}.content{padding:12px 14px 40px}.tabs{padding:0 14px}}
-@media(max-width:480px){.g2,.g3{grid-template-columns:1fr}.g5{grid-template-columns:repeat(2,1fr)}.hdr{padding:9px 14px}}
+@media(max-width:480px){.hdr-date,.hdr .logo+.sep,.hdr .logo-text+span{display:none}.hdr{gap:8px}.hdr a.icon-btn,.hdr-stat:has(#hPnl),.hdr-stats .sep{display:none}.g2,.g3{grid-template-columns:1fr}.g5{grid-template-columns:repeat(2,1fr)}.hdr{padding:9px 14px}}
 /* Dashboard chart */
 .dash-chart-wrap{border:1px solid var(--b1);border-radius:8px;overflow:hidden;background:var(--s1);margin-bottom:14px}
 .dash-chart-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--b1)}
@@ -371,6 +381,8 @@ var goal=null;var GOALK='briq-goal';
 var rebalTargets=null;
 var risk={loading:false,at:0,items:[],error:null};
 var dailyBrief=null;var BRIEFK='briq-brief';
+// Paid plans, upgrade buttons and the sign-up list. Off while this is a personal tracker; true brings them all back.
+var SALES_ON=false;
 var usage={week:'',count:0};var USAGEK='briq-usage';var FREE_WEEKLY_AI=10;
 var auth={token:'',email:''};var AUTHK='briq-auth';var _acctEmailPending='';
 // Fetch staleness timestamps — avoid redundant API calls
@@ -712,9 +724,10 @@ function showPaywall(feature){
   d.innerHTML='<div style="max-width:380px;width:100%;background:var(--s1);border:1px solid var(--gold);border-radius:14px;padding:28px;text-align:center">'
     +''
     +'<div style="font-size:17px;font-weight:800;margin-bottom:6px;line-height:1.3">You\'ve used your '+FREE_WEEKLY_AI+' free AI actions this week</div>'
-    +'<div style="font-size:12px;color:var(--t2);margin-bottom:18px;line-height:1.6">Upgrade to <b style="color:var(--gold)">Pro</b> for unlimited AI Council, Signals, Daily Brief & chat — or add your own free API key and stay unlimited at no cost.</div>'
-    +'<button class="btn btn-g" style="width:100%;margin-bottom:8px" onclick="_pwClose();go(\'pro\',null)">See Plans →</button>'
-    +'<button class="btn btn-o btn-sm" style="width:100%;margin-bottom:10px" onclick="_pwClose();go(\'cfg\',null)">Use my own API key (free)</button>'
+    +(SALES_ON?'<div style="font-size:12px;color:var(--t2);margin-bottom:18px;line-height:1.6">Upgrade to <b style="color:var(--gold)">Pro</b> for unlimited AI Council, Signals, Daily Brief & chat — or add your own free API key and stay unlimited at no cost.</div>'
+      +'<button class="btn btn-g" style="width:100%;margin-bottom:8px" onclick="_pwClose();go(\'pro\',null)">See Plans →</button>'
+      :'<div style="font-size:12px;color:var(--t2);margin-bottom:18px;line-height:1.6">They start again next week. '+(loggedIn()?'':'If this is your site, sign in from Settings to lift the limit. ')+'You can also add your own API key.</div>')
+    +'<button class="btn btn-o btn-sm" style="width:100%;margin-bottom:10px" onclick="_pwClose();go(\'cfg\',null)">'+(SALES_ON?'Use my own API key (free)':'Open Settings')+'</button>'
     +'<div style="font-size:11px;color:var(--t3);cursor:pointer" onclick="_pwClose()">Maybe later</div>'
     +'</div>';
   d.onclick=function(e){if(e.target===d)_pwClose();};
@@ -1092,7 +1105,7 @@ var NAV_GROUPS=[
   {id:'macro',label:'Macro',views:['expo','regime','flows']},
   {id:'ai',label:'AI Advisor',short:'AI',views:['opps','chat','council','lt','chart','record']},
   {id:'goals',label:'Goals',views:['goal']},
-  {id:'more',label:'More',views:['pro','cfg']}
+  SALES_ON?{id:'more',label:'More',views:['pro','cfg']}:{id:'more',label:'Settings',views:['cfg']}
 ];
 // Private Agents tab: only appears on a device that has unlocked /agents (Settings has the way in)
 function agentsTabOn(){return NAV_GROUPS.some(function(g){return g.id==='agents';});}
@@ -1136,7 +1149,7 @@ var VIEW_INTROS={
   record:'Every call our AI has made, graded honestly against real prices — wins and losses.',
   goal:'Set your target number. See the fastest realistic path to reach it.',
   pro:'Unlock unlimited AI guidance.',
-  cfg:'Your account, plan, and data.',
+  cfg:SALES_ON?'Your account, plan, and data.':'Your account and data.',
   expo:'Your real holdings mapped onto the macro backdrop — what your money is actually betting on.',
   regime:'Which market regime is running right now, the evidence for it, and what would change it.',
   flows:'Big money that is committed but has not arrived yet, and the physical bottlenecks it runs into.'
@@ -1168,6 +1181,7 @@ function renderNav(){
   }).join('');
 }
 function go(t,btn){ // btn kept for backward compatibility; highlighting is derived from state
+  if(t==='pro'&&!SALES_ON)t='cfg';
   tab=t;
   renderNav();
   render();
@@ -2064,13 +2078,77 @@ function assessAll(){
   track('assess_all');
 }
 
+// ── Home, top section: what needs attention, what changed, what the agents found ──
+// Today's change in dollars. change24 is measured from yesterday's price, so divide it back out.
+function dayChg(h){var ch=chof(h);return ch&&ch>-100?pof(h)*h.qty*(1-1/(1+ch/100)):0;}
+function todayHtml(){
+  var a=all(),html='';
+  function card(title,rows,foot){
+    return '<section class="td-card"><h2>'+title+'</h2>'+rows+(foot||'')+'</section>';
+  }
+  function row(l,r,sub,col){
+    return '<div class="td-row"><div><b>'+l+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</div>'+(r?'<div class="td-num"'+(col?' style="color:'+col+'"':'')+'>'+r+'</div>':'')+'</div>';
+  }
+  if(a.length||port.cash>0){
+    var done=planDoneIds(),pend=buildPlan().filter(function(i){return done.indexOf(i.id)<0;});
+    var now=pend.filter(function(i){return i.pri<=4;});
+    var rows=now.slice(0,3).map(function(i){return row(escHtml(i.title));}).join('')||'<p>Nothing urgent in your holdings right now.</p>';
+    html+=card('Needs attention',rows,pend.length?'<button class="btn btn-o btn-sm" onclick="go(\'plan\',null)">See today\u2019s full list ('+pend.length+')</button>':'');
+  }
+  if(a.length){
+    var priced=a.filter(function(h){return prices[h.ticker];});
+    var mv=priced.filter(function(h){return dayChg(h);}).sort(function(x,y){return Math.abs(dayChg(y))-Math.abs(dayChg(x));}).slice(0,3);
+    var rows2=mv.map(function(h){var d=dayChg(h);return row(escHtml(h.ticker),(d>=0?'+':'-')+f$(Math.abs(d)),fpc(chof(h))+' today',d>=0?'var(--grn)':'var(--red)');}).join('')||'<p>'+(priced.length?'No price moves to show yet.':'Getting prices\u2026')+'</p>';
+    var miss=priced.length?a.filter(function(h){return !prices[h.ticker];}).map(function(h){return h.ticker;}):[];
+    if(miss.length)rows2+='<p>No live price for '+escHtml(miss.join(', '))+', so '+(miss.length>1?'they count':'it counts')+' at what you paid.</p>';
+    html+=card('What moved your money',rows2);
+  }
+  if(agentsTabOn())html+=card('What your agents found',agentsHomeHtml(row));
+  return html?'<div class="td">'+html+'</div>':'';
+}
+// Read with this device's Agents sign-in and kept in memory only. Practice money, never holdings.
+var agentsHome={at:0,loading:false,data:null,err:''};
+function loadAgentsHome(){
+  var tok='';try{tok=localStorage.getItem('briq-agents')||'';}catch(e){}
+  if(!tok){agentsHome={at:0,loading:false,data:null,err:'locked'};return;}
+  if(agentsHome.loading||Date.now()-agentsHome.at<6e5)return;
+  agentsHome.loading=true;agentsHome.err='';
+  fetch('/api/agents',{headers:{Authorization:'Bearer '+tok}})
+    .then(function(r){if(r.status===401)throw new Error('locked');if(!r.ok)throw new Error('down');return r.json();})
+    .then(function(d){agentsHome={at:Date.now(),loading:false,data:d,err:''};})
+    .catch(function(e){var lock=e.message==='locked';agentsHome={at:Date.now(),loading:false,data:lock?null:agentsHome.data,err:lock?'locked':'down'};})
+    .then(function(){if(tab==='dash')render();});
+}
+function agentsHomeHtml(row){
+  loadAgentsHome();
+  var d=agentsHome.data,s=d&&d.stocks;
+  if(!d)return agentsHome.err==='locked'?'<p>Locked on this device.</p><button class="btn btn-o btn-sm" onclick="go(\'agents\',null)">Unlock</button>':'<p>'+(agentsHome.err?'Couldn\u2019t reach your agents. This tries again in 10 minutes.':'Loading\u2026')+'</p>';
+  function day(x){return new Date(x+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});}
+  function gap(v,bar,who){var g=(v-bar)/100;return Math.abs(g)<0.05?'level with '+who:Math.abs(g).toFixed(1)+' points '+(g>0?'ahead of ':'behind ')+who;}
+  function line(x){return x&&x.line?x.line:'';}
+  var html='',late=[];
+  var tr=(d.traders||[]).filter(function(t){return t.id==='agents';})[0];
+  if(tr&&d.holdbtc)html+=row('Crypto practice',f$(tr.value),gap(tr.value,d.holdbtc,'Bitcoin'));
+  var run=s&&s.acct&&s.acct.runs;
+  if(run&&run.agents&&run.sp)html+=row('Stock practice',f$(run.agents.v),gap(run.agents.v,run.sp.v,'the S&amp;P 500'));
+  var c=line(d.agents&&d.agents.risk),k=s&&line(s.agents&&s.agents.risk);
+  if(c)html+=row('Crypto: '+escHtml(c),'',d.findings_date?'Researched '+day(d.findings_date):'');
+  if(k)html+=row('Stocks: '+escHtml(k),'',s.researched?'Researched '+day(s.researched):'');
+  var t0=new Date().toLocaleDateString('en-CA');
+  var nx=(d.calendar||[]).concat((s&&s.cal)||[]).filter(function(e){return e.d>=t0;}).sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:0;})[0];
+  if(nx)html+=row('Next: '+escHtml((nx.t&&nx.t!=='Market'?nx.t+', ':'')+nx.what),'',day(nx.d)+(nx.conf==='Estimated'?' (estimate)':''));
+  if(d.asof&&Date.now()-new Date(d.asof+'T12:00:00')>3*864e5)late.push('The last crypto update was '+day(d.asof)+'.');
+  if(s&&s.asof&&Date.now()-new Date(s.asof+'T12:00:00')>5*864e5)late.push('The last stock update was '+day(s.asof)+'.');
+  return html+(late.length?'<p style="color:var(--ora)">'+late.join(' ')+'</p>':'')+'<p>Pretend money, $10,000 each.'+(d.days<180||(run&&s.acct.days<180)?' Too early to judge.':'')+'</p><button class="btn btn-o btn-sm" onclick="go(\'agents\',null)">Open Agents</button>';
+}
+
 // ── Dashboard ─────────────────────────────────────────────────
 function rDash(){
   var t=totals();var con=consensus();var a=all();
   var html='';
 
   // Top stats row
-  var dayPnl=a.reduce(function(s,h){var ch=chof(h);return s+(ch?pof(h)*h.qty*(ch/100):0);},0);
+  var dayPnl=a.reduce(function(s,h){return s+dayChg(h);},0);
   var dayBase=t.tv-dayPnl;var dayPct=dayBase>0?dayPnl/dayBase*100:0;
   // Hero — one big number, like a brokerage app
   html+='<div style="margin:6px 0 18px">';
@@ -2084,18 +2162,14 @@ function rDash(){
   // Demo banner + one-click assessment
   html+=demoBanner();
 
-  // Autopilot banner — today's remaining actions, one tap away
-  if(a.length||port.cash>0){
-    var _pp=buildPlan().filter(function(i){return planDoneIds().indexOf(i.id)<0;});
-    if(_pp.length)html+='<div class="card" style="margin-bottom:14px;padding:12px 16px;border-color:var(--g15);cursor:pointer;display:flex;align-items:center;gap:10px" onclick="go(\'plan\',null)"><span style="font-size:16px">⚡</span><div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:600;color:var(--gold)">Autopilot: '+_pp.length+' action'+(_pp.length>1?'s':'')+' waiting today</div><div style="font-size:11px;color:var(--t2);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+_pp[0].title+'</div></div><span style="color:var(--gold)">→</span></div>';
-  }
+  html+=todayHtml();
   if(a.length){
     html+='<button class="btn btn-g" style="width:100%;margin-bottom:14px;padding:13px;font-size:13px;font-weight:700" onclick="assessAll()">Assess My Portfolio — buy &amp; sell signals in one click</button>';
   }
 
   // First-run explainer (dismissible)
   var introOff=false;try{introOff=localStorage.getItem('briq-intro-off')==='1';}catch(e){}
-  if(!introOff){
+  if(!introOff&&(isDemo()||!a.length)){
     html+='<div class="card" style="margin-bottom:14px;position:relative;padding:16px 18px">';
     html+='<div style="position:absolute;top:8px;right:12px;color:var(--t3);cursor:pointer;font-size:15px;padding:4px" onclick="try{localStorage.setItem(\'briq-intro-off\',\'1\')}catch(e){};render()">✕</div>';
     html+='<div style="font-size:10px;letter-spacing:1.5px;color:var(--gold);margin-bottom:12px">HOW BULLRUNIQ WORKS — 3 STEPS</div>';
@@ -2650,7 +2724,7 @@ function rOpps(){
   if(opps.ai){
     html+='<div class="card" style="border:1px solid var(--gold-border,rgba(201,168,76,.25));background:rgba(201,168,76,.05);margin-bottom:14px">';
     html+='<div style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:8px">AI Read</div>';
-    if(opps.ai.locked)html+='<div style="font-size:12px;color:var(--t2)">The AI Read (best buys, sells &amp; risk) is out of your free weekly actions. <span style="color:var(--gold);cursor:pointer;text-decoration:underline" onclick="go(\'pro\',null)">Upgrade to Pro</span> or <span style="color:var(--gold);cursor:pointer;text-decoration:underline" onclick="go(\'cfg\',null)">add your own key</span> for unlimited.</div>';
+    if(opps.ai.locked)html+='<div style="font-size:12px;color:var(--t2)">The AI Read (best buys, sells &amp; risk) is out of your free weekly actions. '+(SALES_ON?'<span style="color:var(--gold);cursor:pointer;text-decoration:underline" onclick="go(\'pro\',null)">Upgrade to Pro</span> or ':'Sign in or ')+'<span style="color:var(--gold);cursor:pointer;text-decoration:underline" onclick="go(\'cfg\',null)">add your own key</span> for unlimited.</div>';
     else if(opps.ai.loading)html+='<div style="font-size:12px;color:var(--t2)">Reading the board…</div>';
     else if(opps.ai.error)html+='<div style="font-size:11px;color:var(--t3)">AI summary unavailable right now.</div>';
     else if(opps.ai.data){var d=opps.ai.data;
@@ -3520,13 +3594,17 @@ function rCfg(){
     html+='<div style="font-size:12px;color:var(--t2)">Private. Enter the password once to add both Agents tabs on this device.</div>';
     html+='<button class="btn btn-g btn-sm" onclick="go(\'agents\',null)">Open Agents</button></div>';
   }
-  html+='<div class="sh gold">Subscription</div>';
-  html+='<div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">';
-  html+='<div><div style="font-size:13px;font-weight:700;color:'+(_plan==='free'?'var(--t)':'var(--gold)')+'">'+(_plan==='free'?'Free plan':_plan.toUpperCase()+' plan')+'</div>';
-  html+='<div style="font-size:11px;color:var(--t2);margin-top:3px">'+(_plan==='free'?(hasBYOK()?'Unlimited AI via your own API key.':aiLeft()+' of '+FREE_WEEKLY_AI+' free AI actions left this week.'):'Unlimited AI · thanks for supporting BullrunIQ.')+'</div></div>';
-  if(_plan==='free'){html+='<button class="btn btn-g btn-sm" onclick="go(\'pro\',null)">Upgrade</button>';}
-  else{html+='<a class="btn btn-o btn-sm" href="/api/portal" target="_blank" style="text-decoration:none">Manage subscription</a>';}
-  html+='</div>';
+  if(SALES_ON){
+    html+='<div class="sh gold">Subscription</div>';
+    html+='<div class="card" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">';
+    html+='<div><div style="font-size:13px;font-weight:700;color:'+(_plan==='free'?'var(--t)':'var(--gold)')+'">'+(_plan==='free'?'Free plan':_plan.toUpperCase()+' plan')+'</div>';
+    html+='<div style="font-size:11px;color:var(--t2);margin-top:3px">'+(_plan==='free'?(hasBYOK()?'Unlimited AI via your own API key.':aiLeft()+' of '+FREE_WEEKLY_AI+' free AI actions left this week.'):'Unlimited AI · thanks for supporting BullrunIQ.')+'</div></div>';
+    if(_plan==='free'){html+='<button class="btn btn-g btn-sm" onclick="go(\'pro\',null)">Upgrade</button>';}
+    else{html+='<a class="btn btn-o btn-sm" href="/api/portal" target="_blank" style="text-decoration:none">Manage subscription</a>';}
+    html+='</div>';
+  } else {
+    html+='<div class="sh gold">AI use</div><div class="card" style="margin-bottom:14px;font-size:12px;color:var(--t2);line-height:1.6">'+(_plan==='owner'?'<b style="color:var(--grn)">No weekly limit.</b> This is your site, so AI is open on your sign-in.':hasBYOK()?'No weekly limit, because AI runs on your own API key.':'<b style="color:var(--t)">'+aiLeft()+' of '+FREE_WEEKLY_AI+' AI uses left this week.</b>')+'</div>';
+  }
   html+='<div class="sh gold">API Keys</div>';
   html+='<div class="key-wrap" style="border-left:2px solid var(--gold)">';
   html+='<div class="key-title">Anthropic API Key <span style="font-size:9px;color:var(--t3);background:var(--s2);border-radius:3px;padding:2px 7px;margin-left:8px">OPTIONAL · BYOK</span></div>';
@@ -4045,94 +4123,6 @@ function rPro(){
   });
   html+='</div>';
 
-  // Revenue breakdown / transparency
-  html+='<div class="sh blue">How BullrunIQ Reaches $1M/Month</div>';
-  html+='<div class="g2" style="margin-bottom:14px">';
-
-  html+='<div class="card">';
-  html+='<div style="font-size:12px;font-weight:700;color:var(--blue);margin-bottom:10px">Subscription Revenue</div>';
-  var subRevRows=[
-    ['500 Pro users','$29/mo','$14,500/mo'],
-    ['300 Elite users','$79/mo','$23,700/mo'],
-    ['50 Advisor users','$299/mo','$14,950/mo'],
-    ['10,000 Pro users','$29/mo','$290,000/mo'],
-    ['3,000 Elite users','$79/mo','$237,000/mo'],
-    ['500 Advisor users','$299/mo','$149,500/mo'],
-  ];
-  html+='<div style="font-size:10px;color:var(--t3);margin-bottom:6px;font-style:italic">Early stage → Scale target</div>';
-  html+='<table style="width:100%;border-collapse:collapse">';
-  subRevRows.forEach(function(r,i){
-    var isSep=i===2;
-    html+='<tr style="border-bottom:1px solid '+(isSep?'var(--b2)':'var(--b1)')+'">';
-    r.forEach(function(c,ci){
-      html+='<td style="padding:5px 4px;font-size:10px;color:'+(ci===2?'var(--grn)':'var(--t2)')+';font-weight:'+(ci===2?'700':'400')+';text-align:'+(ci===2?'right':'left')+'">'+c+'</td>';
-    });
-    html+='</tr>';
-    if(isSep)html+='<tr><td colspan="3" style="padding:4px;font-size:9px;color:var(--t3);font-style:italic">↓ Scale target (13mo)</td></tr>';
-  });
-  html+='<tr><td colspan="2" style="padding:6px 4px;font-size:11px;font-weight:700;color:var(--t)">Scale Target Total</td><td style="padding:6px 4px;font-size:13px;font-weight:800;color:var(--gold);text-align:right">$676,500/mo</td></tr>';
-  html+='</table></div>';
-
-  html+='<div class="card">';
-  html+='<div style="font-size:12px;font-weight:700;color:var(--ora);margin-bottom:10px">Brokerage & Exchange Affiliate Revenue</div>';
-  html+='<div style="font-size:10px;color:var(--t2);line-height:1.6;margin-bottom:10px">When users open or fund accounts at partner exchanges and brokers through BullrunIQ, we earn a referral commission.</div>';
-  var affRows=[
-    ['Coinbase referral','$10–$50','per funded account'],
-    ['Kraken referral','$25–$50','per funded account'],
-    ['Robinhood referral','$5–$25','per funded account'],
-    ['Premium broker CPA','$50–$200','per funded account'],
-  ];
-  affRows.forEach(function(r){
-    html+='<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--b1)">';
-    html+='<span style="font-size:10px;color:var(--t2)">'+r[0]+'</span>';
-    html+='<span style="font-size:10px;font-weight:700;color:var(--grn)">'+r[1]+'</span>';
-    html+='</div>';
-  });
-  html+='<div style="margin-top:10px;font-size:10px;color:var(--t3)">1,000 referrals/mo × avg $60 = <strong style="color:var(--gold)">$60,000/mo</strong></div>';
-  html+='<div style="margin-top:4px;font-size:10px;color:var(--t3)">Revenue share deals available at scale (negotiated direct).</div>';
-  html+='</div>';
-
-  html+='</div>';
-
-  // 13-month roadmap
-  html+='<div class="sh pur">13-Month Path to $1M/Month</div>';
-  html+='<div class="card" style="padding:0;overflow:hidden;margin-bottom:14px">';
-  var roadmap=[
-    {phase:'Month 1–2',title:'Launch & Validate','color':'var(--t3)',goals:['Public launch on Product Hunt + X/Twitter','100 free users → convert 20 to Pro ($580/mo)','Collect testimonials + portfolio performance data','Apply to Coinbase + broker affiliate programs']},
-    {phase:'Month 3–4',title:'Content Engine','color':'var(--blue)',goals:['Post daily AI signal & portfolio screenshots on X/Instagram','Track the model\'s calls publicly (build credibility)','Target: 500 Pro users ($14,500/mo)','Launch Discord community with free market channel']},
-    {phase:'Month 5–7',title:'Affiliate Flywheel','color':'var(--ora)',goals:['Exchange/broker affiliate links live → first commissions','Ride the crypto cycle + earnings seasons','Target: 1,500 Pro + 300 Elite ($71,200/mo)','YouTube: "I let AI manage my portfolio for 30 days"']},
-    {phase:'Month 8–10',title:'Scale & Automate','color':'var(--gold)',goals:['Paid acquisition (Google/Meta ads, $5k/mo budget)','Advisor tier launch for financial content creators','Target: 5,000 Pro + 1,000 Elite ($224,000/mo)','Partnership with finance influencers (rev-share)']},
-    {phase:'Month 11–13',title:'$1M Run Rate','color':'var(--lime)',goals:['10k Pro + 3k Elite + 500 Advisor = $676k subscriptions','Affiliate: exchange/broker signups = $60k+','Sponsored content + white-label = $200k+','Total: $936k–$1.1M/month']},
-  ];
-  roadmap.forEach(function(r,i){
-    html+='<div style="display:flex;gap:16px;padding:14px 16px;border-bottom:1px solid var(--b1)'+(i===roadmap.length-1?';border-bottom:none':'')+'">';
-    html+='<div style="width:90px;flex-shrink:0"><div style="font-size:9px;font-weight:700;color:'+r.color+';text-transform:uppercase;letter-spacing:.8px">'+r.phase+'</div><div style="font-size:11px;font-weight:700;color:var(--t);margin-top:2px">'+r.title+'</div></div>';
-    html+='<div style="flex:1;display:flex;flex-direction:column;gap:4px">';
-    r.goals.forEach(function(g){html+='<div style="font-size:10px;color:var(--t2)">• '+g+'</div>';});
-    html+='</div></div>';
-  });
-  html+='</div>';
-
-  // What makes it defensible
-  html+='<div class="sh grn">Moat — Why This Works</div>';
-  html+='<div class="g3" style="margin-bottom:14px">';
-  var moats=[
-    {icon:'',title:'AI Council = Trust',desc:'4 specialized agents arguing and synthesizing is a story people share. It\'s not just "AI picks" — it\'s a council.'},
-    {icon:'',title:'Track Record = Proof',desc:'A public record of the model\'s calls builds credibility over time. Users share wins. Wins attract new users. Flywheel.'},
-    {icon:'',title:'Affiliate = Free Money',desc:'Connecting an exchange or broker is a natural signup moment. Referral commissions per funded account add up fast.'},
-    {icon:'',title:'Cycle Analysis = Sticky',desc:'Bitcoin halving cycle tool is unique. Portfolio owners check every day. Daily habit = low churn.'},
-    {icon:'',title:'Your Number = Retention',desc:'The net-worth goal tracker gives users a finish line to chase. People stay subscribed until they hit it.'},
-    {icon:'',title:'Virality Built In',desc:'Shareable briefs and signals turn every confident call into social content. Viral loop at zero cost.'},
-  ];
-  moats.forEach(function(m){
-    html+='<div class="card">';
-    html+='<div style="font-size:20px;margin-bottom:6px">'+m.icon+'</div>';
-    html+='<div style="font-size:11px;font-weight:700;color:var(--t);margin-bottom:4px">'+m.title+'</div>';
-    html+='<div style="font-size:10px;color:var(--t3);line-height:1.5">'+m.desc+'</div>';
-    html+='</div>';
-  });
-  html+='</div>';
-
   // Waitlist CTA
   html+='<div style="background:linear-gradient(135deg,rgba(201,168,76,0.1),rgba(200,241,53,0.06));border:1px solid rgba(201,168,76,0.2);border-radius:10px;padding:20px;text-align:center">';
   html+='<div style="font-size:14px;font-weight:800;margin-bottom:6px">Join the Pro Waitlist</div>';
@@ -4202,7 +4192,7 @@ if(auth.token)pullSync(); // logged in → adopt cloud state + authoritative pla
 // Stripe checkout return
 (function(){
   var q=new URLSearchParams(location.search);
-  if(q.get('upgrade')==='success'){var tr=(q.get('tier')||'pro').toLowerCase();cfg.plan=tr;saveCfg();track('checkout_success',{tier:tr});setTimeout(function(){alert('Welcome to BullrunIQ '+tr.toUpperCase()+'! Your subscription is active — AI is now unlimited.');},400);}
+  if(SALES_ON&&q.get('upgrade')==='success'){var tr=(q.get('tier')||'pro').toLowerCase();cfg.plan=tr;saveCfg();track('checkout_success',{tier:tr});setTimeout(function(){alert('Welcome to BullrunIQ '+tr.toUpperCase()+'! Your subscription is active — AI is now unlimited.');},400);}
 })();
 document.getElementById('hDate').textContent=today();
 render();
