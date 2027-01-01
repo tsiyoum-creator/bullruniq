@@ -18,7 +18,7 @@ This shrinks some lists, but it keeps you out of fines that can run $500–1,500
 | **Revive** | "We turn your old customer list into booked jobs in 30 days, and you can pay only for the jobs that show up." |
 | **ReviewRise** | "More 5-star Google reviews every month, every review answered, and you never lift a finger." |
 | **CertChase** | "Every subcontractor's insurance certificate collected, checked and chased, so an uninsured sub never ends up on your bill." |
-| **The bundle: "Contractor Growth Stack"** | "Get found (reviews), get booked (RoofReply), get paid back by your old customers (Revive) and stay covered (CertChase), all run for you." |
+| **The bundle: "Crew Closers"** | "Get found (reviews), get booked (RoofReply), get paid back by your old customers (Revive) and stay covered (CertChase), all run for you." |
 
 ---
 
@@ -40,7 +40,7 @@ The full page copy is built and sits in this folder: `revive.html`, `reviewrise.
 | Package | What's in it | Price | Pitch it to |
 |---|---|---|---|
 | **RoofReply client add-ons** | ReviewRise at **$197/mo** (normally $297), first Revive campaign **free** | $197/mo | Every RoofReply client in week 3 |
-| **Growth Stack** | RoofReply + ReviewRise + one Revive campaign every quarter | **$3,000/mo** + $3,000 setup | New roofers who get 40+ leads a month |
+| **Full Crew** | RoofReply + ReviewRise + one Revive campaign every quarter | **$3,000/mo** + $3,000 setup | New roofers who get 40+ leads a month |
 | **Commercial add-on** | CertChase at $299/mo (normally $349) | $299/mo | Roofers or GCs doing commercial or insurance work with 10+ subcontractors |
 
 **When to upsell:**
@@ -99,7 +99,7 @@ The full page copy is built and sits in this folder: `revive.html`, `reviewrise.
 
 ## 5. First-week outreach plan
 
-**Before Monday:** buy a **separate domain** for cold email (e.g. `getreviewrise.com`) so your main domain is protected. Set up 2 inboxes on it and turn on warm-up. **Week 1 sends max 20 cold emails a day per inbox.** Calls and DMs carry the volume until the inboxes are warmed up.
+**Before Monday:** cold email goes out only from `trycrewclosers.com` and `hellocrewclosers.com`, never from `crewclosers.com`, so the main domain is protected. 2 inboxes on each, warm-up on for 14 days (no cold email before Jan 14). **The first week of sending: max 20 cold emails a day per inbox.** Calls and DMs carry the volume until the inboxes are warmed up.
 
 **Building the list of 200 (Monday, about 3 hours)**
 1. Pick 4 Sun Belt metros, e.g. Tampa, Houston, Phoenix, Charlotte.
@@ -320,7 +320,7 @@ Track all three in the same RoofReply scoreboard sheet (add a tab per service).
 
 ## Monday morning checklist
 
-1. Buy the cold-email domain, set up 2 inboxes and turn on warm-up.
+1. Buy `trycrewclosers.com` and `hellocrewclosers.com` in Instantly, set up 2 inboxes on each and turn on warm-up.
 2. Start the A2P texting registration in GoHighLevel. It takes days, so start now.
 3. Build the 200-contractor list (section 5).
 4. Mark the top 15 ReviewRise targets and make their 15 review-gap screenshots.

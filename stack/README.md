@@ -1,10 +1,10 @@
-# Contractor Growth Stack: Wave 1 offer pages
+# Crew Closers: Wave 1 offer pages
 
 One small website with a page for each Wave 1 service, sold to the same contractors as RoofReply:
 
 | Page | File |
 |---|---|
-| The stack (start here) | `index.html` |
+| All services (start here) | `index.html` |
 | Revive: book jobs from old customer lists | `revive.html` |
 | ReviewRise: Google reviews, done for you | `reviewrise.html` |
 | CertChase: subcontractor insurance certificates | `certchase.html` |
@@ -31,4 +31,4 @@ Netlify → **Add new site → Import an existing project → GitHub → bullrun
 - **Base directory:** `stack`
 - Build command: leave empty. Publish directory: Netlify fills it in from `netlify.toml`.
 
-Then add your domain under **Domain management**. Pages also work without `.html`: `/revive`, `/reviewrise`, `/certchase`.
+Then add `crewclosers.com` under **Domain management** (Netlify shows the DNS records to add in Namecheap). Pages also work without `.html`: `/revive`, `/reviewrise`, `/certchase`.

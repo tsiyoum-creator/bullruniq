@@ -1,7 +1,7 @@
 // Fill these in before going live. Empty values fall back to the contact email.
 var CONFIG = {
-  brand: "Contractor Growth Stack",
-  email: "",            // e.g. "hello@yourdomain.com"
+  brand: "Crew Closers",
+  email: "",            // e.g. "hello@crewclosers.com"
   phone: "",            // e.g. "(813) 555-0100"
   address: "",          // business mailing address (required for SMS registration and cold email)
   bookingUrl: "",       // Calendly / GoHighLevel booking link for a 15-minute call

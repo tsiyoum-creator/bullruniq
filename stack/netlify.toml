@@ -1,4 +1,4 @@
-# Contractor Growth Stack offer pages: deploy as its own Netlify site with
+# Crew Closers offer pages: deploy as its own Netlify site with
 # Base directory = "stack" (see README.md). Static only, no functions.
 [build]
   publish = "."
